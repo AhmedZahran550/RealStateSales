@@ -104,6 +104,8 @@ export default function QuickUnitModal({
   const [paymentType, setPaymentType] = useState<PaymentType>('cash');
   const [downPayment, setDownPayment] = useState<number>(0);
   const [installmentMonths, setInstallmentMonths] = useState<number>(0);
+  // هل عدّل المستخدم قسم السداد في هذه الجلسة؟ لا نرسل حقول السداد إن لم يلمسها
+  const [paymentTouched, setPaymentTouched] = useState<boolean>(false);
   const [description, setDescription] = useState<string>('');
   const [lat, setLat] = useState<number | undefined>(30.1382);
   const [lng, setLng] = useState<number | undefined>(31.7415);
@@ -118,6 +120,7 @@ export default function QuickUnitModal({
   useEffect(() => {
     if (isOpen) {
       setSubmitError(null);
+      setPaymentTouched(false);
       if (initialUnit) {
         setZoneId(initialUnit.zoneId || 1);
         setPlotNo(initialUnit.plotNo || 1);
@@ -251,6 +254,23 @@ export default function QuickUnitModal({
         buildingId = matchedBuilding.id;
       }
 
+      // حقول السداد تُرسل فقط عند إنشاء وحدة جديدة أو إذا عدّل المستخدم قسم السداد،
+      // حتى لا يُستبدل نص طريقة السداد المخزَّن عند حفظ تعديل آخر.
+      const paymentFields: Partial<Unit> =
+        !isEdit || paymentTouched
+          ? {
+              paymentType,
+              downPayment: paymentType === 'installment' ? Number(downPayment) : 0,
+              installmentMonths: paymentType !== 'cash' ? Number(installmentMonths) : 0,
+              paymentTerms: generatePaymentTermsText(
+                paymentType,
+                Number(price) || 0,
+                Number(downPayment) || 0,
+                Number(installmentMonths) || 0
+              ),
+            }
+          : {};
+
       const unitPayload: any = {
         buildingId: Number(buildingId),
         zoneId: Number(zoneId),
@@ -264,21 +284,13 @@ export default function QuickUnitModal({
         price: Number(price),
         negotiable,
         deliveryNote: deliveryNote.trim() || 'استلام فوري',
-        paymentType,
-        downPayment: paymentType === 'installment' ? Number(downPayment) : 0,
-        installmentMonths: paymentType !== 'cash' ? Number(installmentMonths) : 0,
-        paymentTerms: generatePaymentTermsText(
-          paymentType,
-          Number(price) || 0,
-          Number(downPayment) || 0,
-          Number(installmentMonths) || 0
-        ),
         description: description.trim() || '',
         status,
         lat: lat || 30.1382,
         lng: lng || 31.7415,
         features: unitFeatures,
         media: unitMedia,
+        ...paymentFields,
       };
 
       if (isEdit && initialUnit) {
@@ -596,11 +608,20 @@ export default function QuickUnitModal({
                 <PaymentSection
                   totalPrice={Number(price) || 0}
                   paymentType={paymentType}
-                  onPaymentTypeChange={setPaymentType}
+                  onPaymentTypeChange={(type) => {
+                    setPaymentTouched(true);
+                    setPaymentType(type);
+                  }}
                   downPayment={downPayment}
-                  onDownPaymentChange={setDownPayment}
+                  onDownPaymentChange={(amount) => {
+                    setPaymentTouched(true);
+                    setDownPayment(amount);
+                  }}
                   installmentMonths={installmentMonths}
-                  onInstallmentMonthsChange={setInstallmentMonths}
+                  onInstallmentMonthsChange={(months) => {
+                    setPaymentTouched(true);
+                    setInstallmentMonths(months);
+                  }}
                 />
 
                 {/* موعد الاستلام */}

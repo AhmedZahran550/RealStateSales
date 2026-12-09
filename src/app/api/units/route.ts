@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
         negotiable: Boolean(u.negotiable),
         deliveryNote: u.delivery_note || '',
         paymentTerms: u.payment_terms || '',
-        paymentType: u.payment_type || 'cash',
+        paymentType: u.payment_type || undefined,
         downPayment: u.down_payment ? Number(u.down_payment) : 0,
         installmentMonths: u.installment_months ? Number(u.installment_months) : 0,
         description: u.description || '',

@@ -105,6 +105,8 @@ export default function UnitForm({
   );
   const [downPayment, setDownPayment] = useState<number>(initialUnit?.downPayment || 0);
   const [installmentMonths, setInstallmentMonths] = useState<number>(initialUnit?.installmentMonths || 0);
+  // هل عدّل المستخدم قسم السداد في هذه الجلسة؟ لا نرسل حقول السداد إن لم يلمسها
+  const [paymentTouched, setPaymentTouched] = useState<boolean>(false);
   const [description, setDescription] = useState<string>(initialUnit?.description || '');
   const [status, setStatus] = useState<UnitStatus>(initialUnit?.status || 'available');
   const [lat, setLat] = useState<number | undefined>(initialUnit?.lat || 30.1382);
@@ -123,6 +125,7 @@ export default function UnitForm({
 
   useEffect(() => {
     if (initialUnit) {
+      setPaymentTouched(false);
       setSelectedBuildingId(initialUnit.buildingId);
       setZoneId(initialUnit.zoneId);
       setPlotNo(initialUnit.plotNo);
@@ -215,6 +218,23 @@ const handleSubmit = async (e: React.FormEvent) => {
       bId = building.id;
     }
 
+    // حقول السداد تُرسل فقط عند إنشاء وحدة جديدة أو إذا عدّل المستخدم قسم السداد،
+    // حتى لا يُستبدل نص طريقة السداد المخزَّن عند حفظ تعديل آخر.
+    const paymentFields: Partial<Unit> =
+      !isEdit || paymentTouched
+        ? {
+            paymentType,
+            downPayment: paymentType === 'installment' ? Number(downPayment) : 0,
+            installmentMonths: paymentType !== 'cash' ? Number(installmentMonths) : 0,
+            paymentTerms: generatePaymentTermsText(
+              paymentType,
+              Number(price) || 0,
+              Number(downPayment) || 0,
+              Number(installmentMonths) || 0
+            ),
+          }
+        : {};
+
     const unitPayload = {
       buildingId: Number(bId),
       zoneId: Number(zoneId),
@@ -228,21 +248,13 @@ const handleSubmit = async (e: React.FormEvent) => {
       price: Number(price),
       negotiable,
       deliveryNote: deliveryNote.trim() || '',
-      paymentType,
-      downPayment: paymentType === 'installment' ? Number(downPayment) : 0,
-      installmentMonths: paymentType !== 'cash' ? Number(installmentMonths) : 0,
-      paymentTerms: generatePaymentTermsText(
-        paymentType,
-        Number(price) || 0,
-        Number(downPayment) || 0,
-        Number(installmentMonths) || 0
-      ),
       description: description.trim() || '',
       status,
       lat: lat || 30.1382,
       lng: lng || 31.7415,
       features: unitFeatures,
       media: unitMedia,
+      ...paymentFields,
     };
 
     if (isEdit && initialUnit) {
@@ -254,7 +266,8 @@ const handleSubmit = async (e: React.FormEvent) => {
         setSubmitting(false);
       }
     } else {
-      const res = await addUnit(unitPayload);
+      // عند الإنشاء تكون حقول السداد دائماً ضمن الحمولة (paymentFields)
+      const res = await addUnit(unitPayload as Omit<Unit, 'id' | 'createdAt' | 'updatedAt'>);
       if (res.success) {
         router.push('/units');
       } else {
@@ -591,11 +604,20 @@ return (
             <PaymentSection
               totalPrice={Number(price) || 0}
               paymentType={paymentType}
-              onPaymentTypeChange={setPaymentType}
+              onPaymentTypeChange={(type) => {
+                setPaymentTouched(true);
+                setPaymentType(type);
+              }}
               downPayment={downPayment}
-              onDownPaymentChange={setDownPayment}
+              onDownPaymentChange={(amount) => {
+                setPaymentTouched(true);
+                setDownPayment(amount);
+              }}
               installmentMonths={installmentMonths}
-              onInstallmentMonthsChange={setInstallmentMonths}
+              onInstallmentMonthsChange={(months) => {
+                setPaymentTouched(true);
+                setInstallmentMonths(months);
+              }}
             />
           </div>
 

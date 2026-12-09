@@ -52,7 +52,7 @@ export async function GET(
       negotiable: Boolean(dbUnit.negotiable),
       deliveryNote: dbUnit.delivery_note || '',
       paymentTerms: dbUnit.payment_terms || '',
-      paymentType: dbUnit.payment_type || 'cash',
+      paymentType: dbUnit.payment_type || undefined,
       downPayment: dbUnit.down_payment ? Number(dbUnit.down_payment) : 0,
       installmentMonths: dbUnit.installment_months ? Number(dbUnit.installment_months) : 0,
       description: dbUnit.description || '',
