@@ -13,7 +13,6 @@ import {
 import {
   MapPin,
   Camera,
-  Bed,
   Video,
   Maximize2,
   Trees,
@@ -69,6 +68,14 @@ export default function PublicUnitCard({
     return `https://wa.me/${clean}?text=${encodeURIComponent(message)}`;
   }, [companyPhone, companyName, unit, companyIdentifier, siteOrigin]);
 
+  // وصف الدور بلغة العميل — بيتخفي لو الشركة مخفية خانة الدور
+  const floorLabel =
+    settings.showFloor && unit.floor !== undefined && unit.floor !== null
+      ? unit.floor === 0
+        ? 'أرضي'
+        : `دور ${unit.floor}`
+      : null;
+
   const handleCardClick = () => {
     if (onView) {
       onView(unit);
@@ -99,9 +106,35 @@ export default function PublicUnitCard({
             loading="lazy"
           />
         ) : (
-          <div className="w-full h-full hero-gradient flex flex-col items-center justify-center gap-1.5 text-white/90">
-            <Bed className="w-10 h-10 opacity-80" />
-            <span className="text-[11px] font-bold opacity-80">معاينة معمارية</span>
+          // بطاقة مواصفات مقصودة للوحدات اللي لسه من غير صور — بدل المربع الأخضر الفاضي
+          <div className="w-full h-full hero-gradient relative overflow-hidden">
+            {/* خطوط مخطط خفيفة تدّي إحساس الرسم الهندسي بدل الفراغ */}
+            <div aria-hidden className="absolute inset-0 pointer-events-none">
+              <div className="absolute -top-10 -left-8 w-32 h-28 rounded-[1.75rem] border border-white/10" />
+              <div className="absolute top-12 -left-3 w-24 h-20 rounded-2xl border border-white/10" />
+              <div className="absolute -bottom-12 -right-6 w-36 h-32 rounded-[2rem] border border-white/10" />
+            </div>
+
+            <div className="relative h-full w-full flex flex-col items-center justify-center gap-1 px-4 pt-9 pb-11 text-center">
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white/15 border border-white/20 text-white">
+                مواصفات الوحدة
+              </span>
+              {settings.showArea && (
+                <div className="flex items-baseline gap-1 text-white leading-none">
+                  <span className="text-[26px] sm:text-3xl font-black">{unit.area}</span>
+                  <span className="text-[11px] font-bold text-white/80">م²</span>
+                </div>
+              )}
+              <div className="text-[11px] font-bold text-white/85 leading-snug">
+                {[
+                  unitKindTitle(unit.unitKind),
+                  floorLabel,
+                  unit.plotNo ? `قطعة ${unit.plotNo}` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' • ')}
+              </div>
+            </div>
           </div>
         )}
 

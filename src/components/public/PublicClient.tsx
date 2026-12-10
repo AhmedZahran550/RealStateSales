@@ -5,6 +5,7 @@ import { PublicPageData } from '@/services/publicPageService';
 import { PublicUnit, UnitKind, UNIT_KIND_LABELS } from '@/lib/types';
 import PublicUnitCard from './PublicUnitCard';
 import PublicUnitDetailModal from './PublicUnitDetailModal';
+import { firstImageUrl } from '@/lib/public-utils';
 import ReservationModal from './ReservationModal';
 import GalleryGrid from './GalleryGrid';
 import {
@@ -164,6 +165,14 @@ export default function PublicClient({ data, siteOrigin }: { data: PublicPageDat
       result.sort((a, b) => b.price - a.price);
     } else if (sortBy === 'area-desc') {
       result.sort((a, b) => b.area - a.area);
+    } else {
+      // الترتيب الافتراضي (الأحدث): الوحدات اللي ليها صور حقيقية الأول، واللي من غير صور في الآخر.
+      // sort مستقرة، فترتيب created_at التنازلي اللي جاي من الخادم بيفضل زي ما هو جوه كل مجموعة،
+      // وأي ترتيب صريح يختاره الزائر من القائمة بيفضل هو اللي يحكم من غير أي تدخل.
+      result.sort(
+        (a, b) =>
+          Number(Boolean(firstImageUrl(b.media))) - Number(Boolean(firstImageUrl(a.media)))
+      );
     }
 
     return result;
@@ -441,7 +450,7 @@ export default function PublicClient({ data, siteOrigin }: { data: PublicPageDat
                           onChange={(e) => setSortBy(e.target.value as SortOption)}
                           className="input-base min-h-[42px] py-2 px-2.5 text-xs font-bold text-on-surface w-full cursor-pointer"
                         >
-                          <option value="newest">الترتيب: الأحدث</option>
+                          <option value="newest">الترتيب: الأحدث (الصور أولاً)</option>
                           <option value="price-asc">السعر: من الأقل</option>
                           <option value="price-desc">السعر: من الأعلى</option>
                           <option value="area-desc">المساحة: الأكبر</option>
