@@ -122,6 +122,8 @@ create table if not exists units (
   side text,
   area numeric not null,
   garden_area numeric,
+  rooms smallint, -- عدد غرف النوم (اختياري — null = غير مسجل)
+  bathrooms smallint, -- عدد الحمامات (اختياري — null = غير مسجل)
   price numeric not null,
   negotiable boolean default false,
   delivery_note text,

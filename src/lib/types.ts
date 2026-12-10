@@ -178,6 +178,8 @@ export interface Unit {
   side?: string; // بحري، قبلي، يمين، يسار، واجهة، خلفي
   area: number; // متر مربع
   gardenArea?: number; // متر مربع
+  rooms?: number | null; // عدد غرف النوم (اختياري — null/فاضي = غير مسجل، مش صفر)
+  bathrooms?: number | null; // عدد الحمامات (اختياري — null/فاضي = غير مسجل، مش صفر)
   price: number; // جنيه مصري
   negotiable: boolean;
   deliveryNote: string; // تسليم فوري، خلال 6 شهور، تحت الإنشاء
@@ -342,6 +344,8 @@ export interface PublicUnit {
   side?: string;
   area: number;
   gardenArea?: number;
+  rooms?: number; // عدد غرف النوم (يظهر للعميل فقط لو مسجل)
+  bathrooms?: number; // عدد الحمامات (يظهر للعميل فقط لو مسجل)
   price: number;
   negotiable: boolean;
   deliveryNote?: string;

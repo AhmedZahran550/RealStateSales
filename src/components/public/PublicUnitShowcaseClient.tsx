@@ -6,7 +6,7 @@ import {
   PublicUnitDetail,
 } from '@/lib/server/public-data';
 import { CompanyPublicSettings } from '@/lib/types';
-import { absoluteUnitUrl, isRealUnitDirection, unitKindTitle } from '@/lib/public-utils';
+import { absoluteUnitUrl, isRealUnitDirection, unitKindTitle, roomsLabel, bathroomsLabel } from '@/lib/public-utils';
 import ReservationModal from './ReservationModal';
 import {
   Building2,
@@ -31,6 +31,8 @@ import {
   CheckCircle2,
   ShieldCheck,
   ArrowRight,
+  BedDouble,
+  Bath,
 } from 'lucide-react';
 
 export interface PublicUnitShowcaseClientProps {
@@ -114,6 +116,9 @@ export default function PublicUnitShowcaseClient({
   }, [company.phone, company.name, companyIdentifier, unit, settings.showPrice, siteOrigin]);
 
   const kindTitle = unitKindTitle(unit.unitKind);
+  // عدد الغرف/الحمامات يظهر فقط لو مسجل فعلاً (null = مش مسجل، مش صفر)
+  const roomsText = roomsLabel(unit.rooms);
+  const bathsText = bathroomsLabel(unit.bathrooms);
 
   return (
     <div className="min-h-screen bg-surface flex flex-col pb-24 sm:pb-16 selection:bg-primary-container selection:text-on-primary-container">
@@ -333,6 +338,32 @@ export default function PublicUnitShowcaseClient({
                 <div>
                   <span className="text-[10px] font-bold text-on-surface-variant block">المساحة الإجمالية</span>
                   <span className="text-xs sm:text-sm font-black text-on-surface">{unit.area} م²</span>
+                </div>
+              </div>
+            )}
+
+            {/* عدد غرف النوم — يظهر فقط لو مسجل في الوحدة */}
+            {roomsText && (
+              <div className="p-3.5 rounded-2xl bg-surface-container-lowest border border-outline-variant flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                  <BedDouble className="w-4 h-4" />
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-on-surface-variant block">غرف النوم</span>
+                  <span className="text-xs sm:text-sm font-black text-on-surface">{roomsText}</span>
+                </div>
+              </div>
+            )}
+
+            {/* عدد الحمامات — يظهر فقط لو مسجل في الوحدة */}
+            {bathsText && (
+              <div className="p-3.5 rounded-2xl bg-surface-container-lowest border border-outline-variant flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-surface-container-high text-on-surface-variant flex items-center justify-center shrink-0">
+                  <Bath className="w-4 h-4" />
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-on-surface-variant block">الحمامات</span>
+                  <span className="text-xs sm:text-sm font-black text-on-surface">{bathsText}</span>
                 </div>
               </div>
             )}

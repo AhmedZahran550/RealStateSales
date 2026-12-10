@@ -9,6 +9,7 @@ import {
   absoluteUnitUrl,
   isRealUnitDirection,
   unitKindTitle,
+  roomsLabel,
 } from '@/lib/public-utils';
 import {
   MapPin,
@@ -20,6 +21,7 @@ import {
   Compass,
   MessageCircle,
   ArrowUpLeft,
+  BedDouble,
 } from 'lucide-react';
 
 export interface PublicUnitCardProps {
@@ -82,11 +84,14 @@ export default function PublicUnitCard({
   const showAreaChip = settings.showArea && hasPhoto;
   const showFloorChip =
     settings.showFloor && unit.floor !== undefined && unit.floor !== null && hasPhoto;
+  // عدد الغرف يظهر فقط لو مسجل فعلاً في الوحدة (null = مش مسجل، مش صفر)
+  const roomsText = roomsLabel(unit.rooms);
   const hasSpecChips =
     showAreaChip ||
     showFloorChip ||
     isRealUnitDirection(unit.side) ||
-    (settings.showGarden && Boolean(unit.gardenArea));
+    (settings.showGarden && Boolean(unit.gardenArea)) ||
+    (hasPhoto && Boolean(roomsText));
 
   const handleCardClick = () => {
     if (onView) {
@@ -146,6 +151,12 @@ export default function PublicUnitCard({
                   .filter(Boolean)
                   .join(' • ')}
               </div>
+              {roomsText && (
+                <span className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-white/15 border border-white/20 text-white">
+                  <BedDouble className="w-3 h-3" />
+                  {roomsText}
+                </span>
+              )}
             </div>
           </div>
         )}
@@ -245,6 +256,12 @@ export default function PublicUnitCard({
               <div className="flex items-center gap-1.5 text-xs text-on-surface font-semibold bg-surface-container-low px-2.5 py-1.5 rounded-xl col-span-2 sm:col-span-1 min-w-0">
                 <Trees className="w-3.5 h-3.5 text-primary shrink-0" />
                 <span className="truncate">حديقة {unit.gardenArea} م²</span>
+              </div>
+            )}
+            {hasPhoto && roomsText && (
+              <div className="flex items-center gap-1.5 text-xs text-on-surface font-semibold bg-surface-container-low px-2.5 py-1.5 rounded-xl min-w-0">
+                <BedDouble className="w-3.5 h-3.5 text-primary shrink-0" />
+                <span className="truncate">{roomsText}</span>
               </div>
             )}
           </div>

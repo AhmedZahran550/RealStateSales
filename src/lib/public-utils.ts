@@ -30,6 +30,31 @@ export function unitKindTitle(kind: UnitKind): string {
   return UNIT_KIND_LABELS[kind] || 'وحدة';
 }
 
+/**
+ * صيغة عربية سليمة لعدد الغرف — بترجع null لو القيمة مش مسجلة (null/undefined)
+ * عشان مانعرضش «0 غرف» لوحدة محدش دخّل عددها.
+ */
+export function roomsLabel(rooms?: number | null): string | null {
+  if (rooms === null || rooms === undefined) return null;
+  const n = Number(rooms);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  if (n === 1) return 'غرفة واحدة';
+  if (n === 2) return 'غرفتان';
+  if (n <= 10) return `${n} غرف`;
+  return `${n} غرفة`;
+}
+
+/** صيغة عربية سليمة لعدد الحمامات — null لو القيمة مش مسجلة */
+export function bathroomsLabel(bathrooms?: number | null): string | null {
+  if (bathrooms === null || bathrooms === undefined) return null;
+  const n = Number(bathrooms);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  if (n === 1) return 'حمام واحد';
+  if (n === 2) return 'حمامان';
+  if (n <= 10) return `${n} حمامات`;
+  return `${n} حمام`;
+}
+
 const UNIT_LABEL_WORDS = ['شقة', 'روف', 'دوبلكس', 'استوديو', 'بنتهاوس', 'محل', 'مكتب', 'وحدة', 'غرفة'];
 
 /**

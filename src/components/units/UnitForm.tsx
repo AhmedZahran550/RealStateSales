@@ -92,6 +92,9 @@ export default function UnitForm({
   const [side, setSide] = useState<string>(initialUnit?.side || '');
   const [area, setArea] = useState<number>(initialUnit?.area || 140);
   const [gardenArea, setGardenArea] = useState<number>(initialUnit?.gardenArea || 0);
+  // عدد الغرف/الحمامات: فاضي ('') = غير مسجل. مفيش قيمة افتراضية عشان مانخترعش أرقام.
+  const [rooms, setRooms] = useState<number | ''>(initialUnit?.rooms ?? '');
+  const [bathrooms, setBathrooms] = useState<number | ''>(initialUnit?.bathrooms ?? '');
   const [price, setPrice] = useState<number>(initialUnit?.price || 1500000);
   const [negotiable, setNegotiable] = useState<boolean>(initialUnit?.negotiable ?? false);
   const [deliveryNote, setDeliveryNote] = useState<string>(initialUnit?.deliveryNote || '');
@@ -135,6 +138,8 @@ export default function UnitForm({
       setSide(initialUnit.side || '');
       setArea(initialUnit.area);
       setGardenArea(initialUnit.gardenArea || 0);
+      setRooms(initialUnit.rooms ?? '');
+      setBathrooms(initialUnit.bathrooms ?? '');
       setPrice(initialUnit.price);
       setNegotiable(initialUnit.negotiable);
       setDeliveryNote(initialUnit.deliveryNote || '');
@@ -245,6 +250,8 @@ const handleSubmit = async (e: React.FormEvent) => {
       side: side.trim() || undefined,
       area: Number(area),
       gardenArea: gardenArea ? Number(gardenArea) : 0,
+      rooms: rooms === '' ? null : Number(rooms),
+      bathrooms: bathrooms === '' ? null : Number(bathrooms),
       price: Number(price),
       negotiable,
       deliveryNote: deliveryNote.trim() || '',
@@ -528,6 +535,32 @@ return (
               value={gardenArea}
               onChange={(e) => setGardenArea(Number(e.target.value))}
               placeholder="0"
+              className="input-base w-full text-xs"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-bold text-on-surface block mb-1.5">عدد غرف النوم</label>
+            <input
+              type="number"
+              min={0}
+              max={20}
+              value={rooms}
+              onChange={(e) => setRooms(e.target.value === '' ? '' : Number(e.target.value))}
+              placeholder="سيبه فاضي لو مش محدد"
+              className="input-base w-full text-xs"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-bold text-on-surface block mb-1.5">عدد الحمامات</label>
+            <input
+              type="number"
+              min={0}
+              max={20}
+              value={bathrooms}
+              onChange={(e) => setBathrooms(e.target.value === '' ? '' : Number(e.target.value))}
+              placeholder="سيبه فاضي لو مش محدد"
               className="input-base w-full text-xs"
             />
           </div>

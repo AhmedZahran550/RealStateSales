@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth, handleApiError } from '@/lib/server/auth';
 import { serverSupabase } from '@/lib/server/supabase';
+import {
+  parseRoomCount,
+  ROOM_COLUMNS_MISSING_MESSAGE,
+  unitRoomColumnsAvailable,
+} from '@/lib/server/units-schema';
 
 export async function GET(
   request: NextRequest,
@@ -48,6 +53,8 @@ export async function GET(
       side: dbUnit.side || undefined,
       area: Number(dbUnit.area),
       gardenArea: dbUnit.garden_area ? Number(dbUnit.garden_area) : undefined,
+      rooms: dbUnit.rooms != null ? Number(dbUnit.rooms) : undefined,
+      bathrooms: dbUnit.bathrooms != null ? Number(dbUnit.bathrooms) : undefined,
       price: Number(dbUnit.price),
       negotiable: Boolean(dbUnit.negotiable),
       deliveryNote: dbUnit.delivery_note || '',
@@ -119,8 +126,7 @@ export async function PUT(
       }
     }
 
-    const dbUpdates: any = { updated_at: new Date().toISOString() };
-    if (body.belongTo !== undefined) {
+    const dbUpdates: any = { updated_at: new Date().toISOString() };    if (body.belongTo !== undefined) {
       dbUpdates.belong_to = (typeof body.belongTo === 'string' && body.belongTo.trim()) ? body.belongTo.trim() : null;
     }
     if (body.unitKind !== undefined) dbUpdates.unit_kind = body.unitKind;
@@ -140,6 +146,23 @@ export async function PUT(
     if (body.features !== undefined) dbUpdates.features = body.features;
     if (body.lat !== undefined) dbUpdates.lat = body.lat;
     if (body.lng !== undefined) dbUpdates.lng = body.lng;
+
+    // عدد الغرف/الحمامات: لو الأعمدة لسه مش موجودة في قاعدة البيانات و المستخدم
+    // دخّل رقم، بنرفض الحفظ كله برسالة واضحة بدل ما القيمة تضيع في صمت.
+    const roomsValue = parseRoomCount(body.rooms);
+    const bathroomsValue = parseRoomCount(body.bathrooms);
+    const wantsRoomValues = (roomsValue ?? null) !== null || (bathroomsValue ?? null) !== null;
+    const roomColumns = await unitRoomColumnsAvailable();
+    if (wantsRoomValues && !roomColumns) {
+      return NextResponse.json(
+        { success: false, error: ROOM_COLUMNS_MISSING_MESSAGE },
+        { status: 409 }
+      );
+    }
+    if (roomColumns) {
+      if (roomsValue !== undefined) dbUpdates.rooms = roomsValue;
+      if (bathroomsValue !== undefined) dbUpdates.bathrooms = bathroomsValue;
+    }
 
     const { error: updateErr } = await serverSupabase
       .from('units')

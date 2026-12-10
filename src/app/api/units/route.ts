@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth, handleApiError } from '@/lib/server/auth';
 import { serverSupabase } from '@/lib/server/supabase';
+import {
+  parseRoomCount,
+  ROOM_COLUMNS_MISSING_MESSAGE,
+  unitRoomColumnsAvailable,
+} from '@/lib/server/units-schema';
 import { Unit } from '@/lib/types';
 
 export async function GET(request: NextRequest) {
@@ -44,6 +49,8 @@ export async function GET(request: NextRequest) {
         side: u.side || undefined,
         area: Number(u.area),
         gardenArea: u.garden_area ? Number(u.garden_area) : undefined,
+        rooms: u.rooms != null ? Number(u.rooms) : undefined,
+        bathrooms: u.bathrooms != null ? Number(u.bathrooms) : undefined,
         price: Number(u.price),
         negotiable: Boolean(u.negotiable),
         deliveryNote: u.delivery_note || '',
@@ -97,6 +104,20 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
 
+    // عدد الغرف/الحمامات: العمود ممكن يكون لسه مش موجود في قاعدة البيانات.
+    // لو المستخدم دخّل رقم في الحالة دي بنرفض الحفظ برسالة واضحة بدل ما القيمة تضيع في صمت.
+    const roomsValue = parseRoomCount(body.rooms);
+    const bathroomsValue = parseRoomCount(body.bathrooms);
+    const wantsRoomValues = (roomsValue ?? null) !== null || (bathroomsValue ?? null) !== null;
+    const roomColumns = await unitRoomColumnsAvailable();
+
+    if (!roomColumns && wantsRoomValues) {
+      return NextResponse.json(
+        { success: false, error: ROOM_COLUMNS_MISSING_MESSAGE },
+        { status: 409 }
+      );
+    }
+
     const targetCompanyId = isSuper ? (body.companyId || authUser.companyId) : authUser.companyId;
     if (!targetCompanyId) {
       return NextResponse.json(
@@ -133,6 +154,11 @@ export async function POST(request: NextRequest) {
 
     if (body.id) {
       insertData.id = body.id;
+    }
+
+    if (roomColumns) {
+      if (roomsValue !== undefined) insertData.rooms = roomsValue;
+      if (bathroomsValue !== undefined) insertData.bathrooms = bathroomsValue;
     }
 
     const { data: newUnit, error: unitErr } = await serverSupabase
