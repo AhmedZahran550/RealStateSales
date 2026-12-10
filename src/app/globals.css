@@ -407,6 +407,9 @@ input:-webkit-autofill:focus {
   /* Price over imagery — white pill guarantees contrast over any photo/fallback */
   .price-pill {
     display: inline-flex;
+    flex-shrink: 0;
+    white-space: nowrap;
+    max-width: 100%;
     align-items: baseline;
     gap: 0.25rem;
     background-color: rgb(255 255 255 / 0.95);

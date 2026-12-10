@@ -47,7 +47,7 @@ const CATEGORY_TABS: Array<{ id: 'all' | UnitKind; label: string }> = [
   { id: 'other', label: 'أخرى' },
 ];
 
-export default function PublicClient({ data }: { data: PublicPageData }) {
+export default function PublicClient({ data, siteOrigin }: { data: PublicPageData; siteOrigin?: string }) {
   const { company, settings, units, gallery } = data;
 
   const [activeTab, setActiveTab] = useState<'units' | 'gallery'>('units');
@@ -533,6 +533,7 @@ export default function PublicClient({ data }: { data: PublicPageData }) {
                       companyName={company.name}
                       companyId={company.id}
                       companySlug={(company as any).slug}
+                      siteOrigin={siteOrigin}
                     />
                   ))}
                 </div>
@@ -654,6 +655,7 @@ export default function PublicClient({ data }: { data: PublicPageData }) {
         companyName={company.name}
         companyId={company.id}
         companySlug={(company as any).slug}
+        siteOrigin={siteOrigin}
       />
 
       {/* مودال حجز موعد المعاينة */}

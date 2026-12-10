@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getPublicUnitData, firstImageUrl } from '@/lib/server/public-data';
+import { absoluteMediaUrl, siteOrigin, unitKindTitle } from '@/lib/public-utils';
 import PublicUnitShowcaseClient from '@/components/public/PublicUnitShowcaseClient';
 import { UNIT_KIND_LABELS } from '@/lib/types';
 
@@ -20,16 +21,16 @@ export async function generateMetadata({
   }
 
   const { unit, company, settings } = result;
-  const unitKindTitle = UNIT_KIND_LABELS[unit.unitKind] || 'وحدة عقارية';
+  const kindTitle = unitKindTitle(unit.unitKind);
   const priceText =
-    settings?.showPrice && unit.price ? `بسعر ${unit.price.toLocaleString('ar-EG')} ج.م` : '';
-  const zoneText = unit.zoneName ? `في ${unit.zoneName}` : '';
-  const plotText = unit.plotNo ? `(قطعة ${unit.plotNo})` : '';
+    settings?.showPrice && unit.price ? ` بسعر ${unit.price.toLocaleString('ar-EG')} ج.م` : '';
+  const zoneText = unit.zoneName ? ` في ${unit.zoneName}` : '';
+  const plotText = unit.plotNo ? ` (قطعة ${unit.plotNo})` : '';
 
-  const title = `${unitKindTitle} ${unit.area} م² ${zoneText} ${plotText} | ${company.name}`.trim();
-  const description = `${unitKindTitle} بمساحة ${unit.area} م² ${zoneText} ${plotText} ${priceText}. استعرض كافة الصور وفيديوهات المعاينة واحجز موعد زيارة للموقع.`.trim();
+  const title = `${kindTitle} ${unit.area} م²${zoneText}${plotText} | ${company.name}`.trim();
+  const description = `${kindTitle} بمساحة ${unit.area} م²${zoneText}${plotText}${priceText}. استعرض الصور وتفاصيل الوحدة واحجز موعد معاينة.`.trim();
 
-  const coverImage = firstImageUrl(unit.media);
+  const coverImage = absoluteMediaUrl(firstImageUrl(unit.media), siteOrigin());
 
   return {
     title,
@@ -38,6 +39,7 @@ export async function generateMetadata({
       title,
       description,
       type: 'website',
+      siteName: company.name,
       images: coverImage
         ? [
             {
@@ -75,6 +77,7 @@ export default async function PublicCompanySlugUnitPage({
       unit={result.unit}
       company={result.company}
       settings={result.settings}
+      siteOrigin={siteOrigin()}
     />
   );
 }

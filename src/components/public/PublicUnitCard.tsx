@@ -3,8 +3,13 @@
 import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { PublicUnit, UNIT_KIND_LABELS, CompanyPublicSettings } from '@/lib/types';
-import { firstImageUrl } from '@/lib/public-utils';
+import { PublicUnit, CompanyPublicSettings } from '@/lib/types';
+import {
+  firstImageUrl,
+  absoluteUnitUrl,
+  isRealUnitDirection,
+  unitKindTitle,
+} from '@/lib/public-utils';
 import {
   MapPin,
   Camera,
@@ -25,6 +30,7 @@ export interface PublicUnitCardProps {
   companyName?: string;
   companyId?: string;
   companySlug?: string;
+  siteOrigin?: string;
   onView?: (unit: PublicUnit) => void;
 }
 
@@ -35,6 +41,7 @@ export default function PublicUnitCard({
   companyName,
   companyId,
   companySlug,
+  siteOrigin,
   onView,
 }: PublicUnitCardProps) {
   const router = useRouter();
@@ -54,12 +61,13 @@ export default function PublicUnitCard({
     if (clean.startsWith('01')) {
       clean = '2' + clean;
     }
-    const unitTitle = UNIT_KIND_LABELS[unit.unitKind] || 'وحدة عقارية';
+    const unitTitle = unitKindTitle(unit.unitKind);
     const zoneStr = unit.zoneName ? ` في ${unit.zoneName}` : '';
     const plotStr = unit.plotNo ? ` (قطعة ${unit.plotNo})` : '';
-    const message = `مرحباً${companyName ? ` ${companyName}` : ''}، أود الاستفسار عن ${unitTitle}${zoneStr}${plotStr} المعروضة في صفحتكم.`;
+    const unitUrl = absoluteUnitUrl(companyIdentifier, unit.id, siteOrigin);
+    const message = `مرحباً${companyName ? ` ${companyName}` : ''}، أود الاستفسار عن ${unitTitle}${zoneStr}${plotStr} المعروضة في صفحتكم.\nرابط الوحدة: ${unitUrl}`;
     return `https://wa.me/${clean}?text=${encodeURIComponent(message)}`;
-  }, [companyPhone, companyName, unit]);
+  }, [companyPhone, companyName, unit, companyIdentifier, siteOrigin]);
 
   const handleCardClick = () => {
     if (onView) {
@@ -86,7 +94,7 @@ export default function PublicUnitCard({
         {primaryImage ? (
           <img
             src={primaryImage}
-            alt={UNIT_KIND_LABELS[unit.unitKind]}
+            alt={unitKindTitle(unit.unitKind)}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
             loading="lazy"
           />
@@ -134,7 +142,7 @@ export default function PublicUnitCard({
         {/* السعر وحالة التفاوض أسفل الصورة */}
         {settings.showPrice && (
           <div className="absolute bottom-2.5 right-2.5 left-2.5 sm:bottom-3 sm:right-3 sm:left-3 flex items-end justify-between flex-wrap gap-1.5">
-            <div className="price-pill">
+            <div className="price-pill shrink-0">
               <span className="text-base sm:text-lg font-black text-primary">
                 {unit.price.toLocaleString('ar-EG')}
               </span>
@@ -159,7 +167,7 @@ export default function PublicUnitCard({
               className="hover:underline min-w-0 flex-1"
             >
               <h4 className="font-black text-sm sm:text-base text-on-surface line-clamp-1 group-hover:text-primary transition-colors min-w-0 break-words">
-                {UNIT_KIND_LABELS[unit.unitKind]}
+                {unitKindTitle(unit.unitKind)}
               </h4>
             </Link>
             <span className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-md bg-primary-container text-on-primary-container">
@@ -181,7 +189,7 @@ export default function PublicUnitCard({
                 <span className="truncate">{unit.floor === 0 ? 'أرضي' : `دور ${unit.floor}`}</span>
               </div>
             )}
-            {unit.side && (
+            {isRealUnitDirection(unit.side) && (
               <div className="flex items-center gap-1.5 text-xs text-on-surface font-semibold bg-surface-container-low px-2.5 py-1.5 rounded-xl min-w-0">
                 <Compass className="w-3.5 h-3.5 text-primary shrink-0" />
                 <span className="truncate">{unit.side}</span>

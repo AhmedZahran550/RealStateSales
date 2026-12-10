@@ -2,12 +2,13 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
+import { PublicUnit, CompanyPublicSettings } from '@/lib/types';
 import {
-  PublicUnit,
-  UNIT_KIND_LABELS,
-  CompanyPublicSettings,
-} from '@/lib/types';
-import { allImageUrls } from '@/lib/public-utils';
+  allImageUrls,
+  absoluteUnitUrl,
+  isRealUnitDirection,
+  unitKindTitle,
+} from '@/lib/public-utils';
 import {
   X,
   ChevronRight,
@@ -41,6 +42,7 @@ export interface PublicUnitDetailModalProps {
   companyName?: string;
   companyId?: string;
   companySlug?: string;
+  siteOrigin?: string;
 }
 
 export default function PublicUnitDetailModal({
@@ -53,6 +55,7 @@ export default function PublicUnitDetailModal({
   companyName,
   companyId,
   companySlug,
+  siteOrigin,
 }: PublicUnitDetailModalProps) {
   const images = useMemo(() => (unit ? allImageUrls(unit.media) : []), [unit]);
   const videos = useMemo(
@@ -108,13 +111,14 @@ export default function PublicUnitDetailModal({
     if (clean.startsWith('01')) {
       clean = '2' + clean;
     }
-    const unitTitle = UNIT_KIND_LABELS[unit.unitKind] || 'وحدة عقارية';
+    const unitTitle = unitKindTitle(unit.unitKind);
     const zoneStr = unit.zoneName ? ` في ${unit.zoneName}` : '';
     const plotStr = unit.plotNo ? ` قطعة ${unit.plotNo}` : '';
     const priceStr = settings.showPrice ? ` بسعر ${unit.price.toLocaleString('ar-EG')} ج.م` : '';
-    const message = `مرحباً${companyName ? ` ${companyName}` : ''}، أود الاستفسار وحجز موعد معاينة لـ ${unitTitle}${zoneStr}${plotStr}${priceStr}.`;
+    const unitUrl = absoluteUnitUrl(companySlug || companyId, unit.id, siteOrigin);
+    const message = `مرحباً${companyName ? ` ${companyName}` : ''}، أود الاستفسار وحجز موعد معاينة لـ ${unitTitle}${zoneStr}${plotStr}${priceStr}.\nرابط الوحدة: ${unitUrl}`;
     return `https://wa.me/${clean}?text=${encodeURIComponent(message)}`;
-  }, [companyPhone, companyName, unit, settings.showPrice]);
+  }, [companyPhone, companyName, unit, settings.showPrice, companySlug, companyId, siteOrigin]);
 
   const companyIdentifier = companySlug || companyId;
   const unitFullUrl = useMemo(() => {
@@ -153,7 +157,7 @@ export default function PublicUnitDetailModal({
       label: 'الدور',
       value: unit.floor === 0 || unit.floor === undefined ? 'طابق أرضي' : `الدور ${unit.floor}`,
     },
-    unit.side && {
+    isRealUnitDirection(unit.side) && {
       icon: Compass,
       label: 'الواجهة والاتجاه',
       value: unit.side,
@@ -180,7 +184,7 @@ export default function PublicUnitDetailModal({
                 متاح للتعاقد
               </span>
               <h3 className="font-black text-base sm:text-lg text-on-surface truncate">
-                {UNIT_KIND_LABELS[unit.unitKind]}
+                {unitKindTitle(unit.unitKind)}
               </h3>
             </div>
             <div className="flex items-center gap-2 text-xs text-on-surface-variant font-semibold mt-0.5">

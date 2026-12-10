@@ -5,7 +5,8 @@ import Link from 'next/link';
 import {
   PublicUnitDetail,
 } from '@/lib/server/public-data';
-import { CompanyPublicSettings, UNIT_KIND_LABELS } from '@/lib/types';
+import { CompanyPublicSettings } from '@/lib/types';
+import { absoluteUnitUrl, isRealUnitDirection, unitKindTitle } from '@/lib/public-utils';
 import ReservationModal from './ReservationModal';
 import {
   Building2,
@@ -45,12 +46,14 @@ export interface PublicUnitShowcaseClientProps {
     address?: string;
   };
   settings: CompanyPublicSettings;
+  siteOrigin?: string;
 }
 
 export default function PublicUnitShowcaseClient({
   unit,
   company,
   settings,
+  siteOrigin,
 }: PublicUnitShowcaseClientProps) {
   const [activeMediaIndex, setActiveMediaIndex] = useState(0);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -101,17 +104,16 @@ export default function PublicUnitShowcaseClient({
     if (!company.phone) return '';
     let clean = company.phone.replace(/[^0-9]/g, '');
     if (clean.startsWith('01')) clean = '2' + clean;
-    const unitTitle = UNIT_KIND_LABELS[unit.unitKind] || 'وحدة عقارية';
+    const unitTitle = unitKindTitle(unit.unitKind);
     const zoneStr = unit.zoneName ? ` في ${unit.zoneName}` : '';
     const plotStr = unit.plotNo ? ` قطعة ${unit.plotNo}` : '';
     const priceStr = settings.showPrice ? ` بسعر ${unit.price.toLocaleString('ar-EG')} ج.م` : '';
-    const origin = typeof window !== 'undefined' ? window.location.origin : '';
-    const pageUrl = origin ? `${origin}/c/${companyIdentifier}/u/${unit.id}` : '';
+    const pageUrl = absoluteUnitUrl(companyIdentifier, unit.id, siteOrigin);
     const msg = `مرحباً ${company.name}، أود الاستفسار وحجز موعد معاينة لـ ${unitTitle}${zoneStr}${plotStr}${priceStr}.\nرابط الوحدة: ${pageUrl}`;
     return `https://wa.me/${clean}?text=${encodeURIComponent(msg)}`;
-  }, [company.phone, company.name, companyIdentifier, unit, settings.showPrice]);
+  }, [company.phone, company.name, companyIdentifier, unit, settings.showPrice, siteOrigin]);
 
-  const unitKindTitle = UNIT_KIND_LABELS[unit.unitKind] || 'وحدة سكنية';
+  const kindTitle = unitKindTitle(unit.unitKind);
 
   return (
     <div className="min-h-screen bg-surface flex flex-col pb-24 sm:pb-16 selection:bg-primary-container selection:text-on-primary-container">
@@ -182,7 +184,7 @@ export default function PublicUnitShowcaseClient({
           <div>
             <div className="flex items-center gap-2 flex-wrap mb-1">
               <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-primary/10 text-primary">
-                {unitKindTitle}
+                {kindTitle}
               </span>
               {unit.zoneName && (
                 <span className="flex items-center gap-1 text-xs font-bold text-on-surface-variant">
@@ -197,17 +199,18 @@ export default function PublicUnitShowcaseClient({
               )}
             </div>
             <h1 className="text-xl sm:text-2xl font-black text-on-surface">
-              {unitKindTitle} {unit.area} م² {unit.zoneName ? `بـ ${unit.zoneName}` : ''}
+              {kindTitle} {unit.area} م² {unit.zoneName ? `بـ ${unit.zoneName}` : ''}
             </h1>
           </div>
 
           {/* بطاقة السعر */}
           {settings.showPrice && unit.price > 0 && (
-            <div className="bg-surface-container-low border border-outline-variant rounded-2xl p-3 sm:px-4 sm:py-2.5 flex items-center justify-between sm:justify-end gap-3 self-start sm:self-auto">
+            <div className="bg-surface-container-low border border-outline-variant rounded-2xl p-3 sm:px-4 sm:py-2.5 flex items-center justify-between sm:justify-end gap-3 self-stretch sm:self-auto w-full sm:w-auto">
               <div>
                 <span className="text-[10px] font-bold text-on-surface-variant block">السعر المطلوب</span>
-                <span className="text-lg sm:text-xl font-black text-primary">
-                  {unit.price.toLocaleString('ar-EG')} <span className="text-xs font-bold text-on-surface-variant">ج.م</span>
+                <span className="text-lg sm:text-xl font-black text-primary whitespace-nowrap">
+                  {unit.price.toLocaleString('ar-EG')}{' '}
+                  <span className="text-xs font-bold text-on-surface-variant">ج.م</span>
                 </span>
               </div>
               {unit.negotiable && (
@@ -236,7 +239,7 @@ export default function PublicUnitShowcaseClient({
               ) : (
                 <img
                   src={currentMedia.externalUrl || currentMedia.storagePath}
-                  alt={currentMedia.caption || unitKindTitle}
+                  alt={currentMedia.caption || kindTitle}
                   className="w-full h-full object-contain bg-black/90"
                 />
               )
@@ -250,7 +253,7 @@ export default function PublicUnitShowcaseClient({
             {/* تدرج التباين */}
             <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4 bg-gradient-to-t from-black/80 via-black/30 to-transparent pointer-events-none flex items-end justify-between text-white">
               <span className="text-xs font-bold">
-                {currentMedia?.caption || `${unitKindTitle} - قطعة ${unit.plotNo}`}
+                {currentMedia?.caption || `${kindTitle} - قطعة ${unit.plotNo}`}
               </span>
               {mediaList.length > 0 && (
                 <span className="text-xs font-bold px-2 py-0.5 rounded-lg bg-black/60 backdrop-blur-md">
@@ -363,7 +366,7 @@ export default function PublicUnitShowcaseClient({
             )}
 
             {/* الاتجاه / الواجهة */}
-            {unit.side && (
+            {isRealUnitDirection(unit.side) && (
               <div className="p-3.5 rounded-2xl bg-surface-container-lowest border border-outline-variant flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-surface-container-high text-on-surface-variant flex items-center justify-center shrink-0">
                   <Compass className="w-4 h-4" />
@@ -498,7 +501,7 @@ export default function PublicUnitShowcaseClient({
           {/* معلومات سريعة */}
           <div className="hidden sm:block">
             <span className="text-xs font-bold text-on-surface-variant block">
-              {unitKindTitle} • {unit.area} م²
+              {kindTitle} • {unit.area} م²
             </span>
             {settings.showPrice && unit.price > 0 && (
               <span className="text-base font-black text-primary">
