@@ -76,6 +76,18 @@ export default function PublicUnitCard({
         : `دور ${unit.floor}`
       : null;
 
+  // المساحة والدور بيتكتبوا في بطاقة المواصفات الكبيرة لما الوحدة ملهاش صورة،
+  // فبنشيل الشريطين المكررين من تحت في الحالة دي بس. كارت بصورة زي ما هو.
+  const hasPhoto = Boolean(primaryImage);
+  const showAreaChip = settings.showArea && hasPhoto;
+  const showFloorChip =
+    settings.showFloor && unit.floor !== undefined && unit.floor !== null && hasPhoto;
+  const hasSpecChips =
+    showAreaChip ||
+    showFloorChip ||
+    isRealUnitDirection(unit.side) ||
+    (settings.showGarden && Boolean(unit.gardenArea));
+
   const handleCardClick = () => {
     if (onView) {
       onView(unit);
@@ -209,14 +221,15 @@ export default function PublicUnitCard({
           </div>
 
           {/* شريط المواصفات السريعة بالبطاقة */}
+          {hasSpecChips && (
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3 pt-3 border-t border-outline-variant/60">
-            {settings.showArea && (
+            {showAreaChip && (
               <div className="flex items-center gap-1.5 text-xs text-on-surface font-semibold bg-surface-container-low px-2.5 py-1.5 rounded-xl min-w-0">
                 <Maximize2 className="w-3.5 h-3.5 text-primary shrink-0" />
                 <span className="truncate">{unit.area} م²</span>
               </div>
             )}
-            {settings.showFloor && unit.floor !== undefined && unit.floor !== null && (
+            {showFloorChip && (
               <div className="flex items-center gap-1.5 text-xs text-on-surface font-semibold bg-surface-container-low px-2.5 py-1.5 rounded-xl min-w-0">
                 <Layers className="w-3.5 h-3.5 text-primary shrink-0" />
                 <span className="truncate">{unit.floor === 0 ? 'أرضي' : `دور ${unit.floor}`}</span>
@@ -235,6 +248,7 @@ export default function PublicUnitCard({
               </div>
             )}
           </div>
+          )}
 
           {/* المميزات المعمارية */}
           {settings.showFeatures && unit.features && unit.features.length > 0 && (
