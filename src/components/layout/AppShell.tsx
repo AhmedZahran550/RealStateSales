@@ -6,6 +6,9 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useApp } from '@/context/AppContext';
 import ProfileModal from '@/components/ProfileModal';
 import { formatArabicFollowupDate } from '@/lib/date-utils';
+import { CampaignLead } from '@/lib/types';
+import { leadService } from '@/services/leadService';
+import { LeadOriginBadge } from '@/components/leads/LeadStatusBadge';
 import { Search, X, Menu } from 'lucide-react';
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
@@ -43,16 +46,22 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     currentCompany?.name?.trim() ||
     currentUser?.companyName?.trim() ||
     'عقار سيلز';
-  const [companyLogoUrl, setCompanyLogoUrl] = useState<string | undefined>(currentCompany?.logoUrl ?? undefined);
-  const [companyLogoFailed, setCompanyLogoFailed] = useState(false);
-
-  // مزامنة الشعار عند تحميل/تحديث بيانات الشركة
-  useEffect(() => {
-    setCompanyLogoUrl(currentCompany?.logoUrl ?? undefined);
-    setCompanyLogoFailed(false);
-  }, [currentCompany?.logoUrl]);
+  const companyLogoUrl = currentCompany?.logoUrl ?? undefined;
+  const [failedLogoUrl, setFailedLogoUrl] = useState<string | null>(null);
+  const companyLogoFailed = Boolean(companyLogoUrl && failedLogoUrl === companyLogoUrl);
 
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const activeUserId = currentUser?.id ?? '';
+  const [brokerLeadsState, setBrokerLeadsState] = useState<{
+    userId: string;
+    pendingCount: number;
+    dueLeads: CampaignLead[];
+  }>({ userId: '', pendingCount: 0, dueLeads: [] });
+  const isActiveBrokerLeads = Boolean(
+    activeUserId && isBroker && brokerLeadsState.userId === activeUserId
+  );
+  const pendingLeadsCount = isActiveBrokerLeads ? brokerLeadsState.pendingCount : 0;
+  const dueCompanyLeads = isActiveBrokerLeads ? brokerLeadsState.dueLeads : [];
 
   // Tab synchronization for Super Admin
   const [currentSuperAdminTab, setCurrentSuperAdminTab] = useState<'companies' | 'users' | 'reports'>('companies');
@@ -79,6 +88,30 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     pathname.startsWith('/p/') ||
     pathname.startsWith('/c/') ||
     pathname.startsWith('/u/');
+
+  // جلب عدد الليدز الجديدة وليدز الشركة المهتمة المستحقة للوسيط (بشكل آمن وصامت قبل الترحيل)
+  useEffect(() => {
+    if (!activeUserId || !isBroker || isLoginPage || isPublicPage) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await leadService.fetchLeads({ status: 'interested', limit: 100 });
+        if (cancelled) return;
+        if (res.success && res.data) {
+          setBrokerLeadsState({
+            userId: activeUserId,
+            pendingCount: res.data.statusCounts?.not_contacted ?? 0,
+            dueLeads: (res.data.leads || []).filter((l) => Boolean(l.nextFollowupAt)),
+          });
+        }
+      } catch {
+        // فشل صامت إذا لم يتم تطبيق الترحيل بعد
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeUserId, isBroker, isLoginPage, isPublicPage, pathname]);
 
   // If login page, render plain without shell
   if (isLoginPage || isPublicPage || !currentUser) {
@@ -138,6 +171,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         label: 'التقارير والإحصائيات',
         icon: 'analytics',
         active: pathname === '/reports',
+      },
+      {
+        href: '/leads',
+        label: 'ليدز الحملات والتوزيع',
+        icon: 'campaign',
+        active: pathname.startsWith('/leads'),
       },
       {
         href: '/units',
@@ -227,6 +266,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         active: pathname.startsWith('/customers') && pathname.includes('view=pipeline'),
       },
       {
+        href: '/leads',
+        label: 'ليدز الشركة المسندة',
+        icon: 'campaign',
+        active: pathname.startsWith('/leads'),
+        badge: pendingLeadsCount > 0 ? `${pendingLeadsCount}` : undefined,
+      },
+      {
         href: '/matching',
         label: 'مطابقة العروض السريعة',
         icon: 'handshake',
@@ -286,10 +332,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         badge: myUnits.length > 0 ? `${myUnits.length}` : undefined,
       },
       {
-        href: '/admin/zones',
-        label: 'المناطق',
-        icon: 'explore',
-        active: pathname.startsWith('/admin/zones'),
+        href: '/leads',
+        label: 'الليدز',
+        icon: 'campaign',
+        active: pathname.startsWith('/leads'),
       },
       {
         href: '/admin/buildings',
@@ -327,16 +373,17 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         badge: myCustomers.length > 0 ? `${myCustomers.length}` : undefined,
       },
       {
+        href: '/leads',
+        label: 'الليدز',
+        icon: 'campaign',
+        active: pathname.startsWith('/leads'),
+        badge: pendingLeadsCount > 0 ? `${pendingLeadsCount}` : undefined,
+      },
+      {
         href: '/map',
         label: 'الخريطة',
         icon: 'map',
         active: pathname === '/map',
-      },
-      {
-        href: '/matching',
-        label: 'المطابقة',
-        icon: 'travel_explore',
-        active: pathname === '/matching',
       },
     ];
   }
@@ -369,7 +416,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 <img
                   src={companyLogoUrl}
                   alt={companyBrandName}
-                  onError={() => setCompanyLogoFailed(true)}
+                  onError={() => setFailedLogoUrl(companyLogoUrl ?? null)}
                   className="w-11 h-11 rounded-xl object-cover bg-surface-container-lowest border border-outline-variant shadow-md group-hover:scale-105 transition-transform shrink-0"
                 />
               ) : (
@@ -451,7 +498,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                   <span
                     className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
                       item.active
-                        ? 'bg-white/20 text-white'
+                        ? 'bg-primary-container text-on-primary-container'
                         : 'bg-surface-container-high text-primary'
                     }`}
                   >
@@ -623,71 +670,108 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           )}
 
           {/* Notifications button (ONLY for Brokers follow-ups) */}
-          {isBroker && (
-            <div className="relative">
-              <button
-                onClick={() => {
-                  setNotifDropdownOpen(!notifDropdownOpen);
-                  setProfileDropdownOpen(false);
-                }}
-                className="relative min-w-[44px] min-h-[44px] p-2 rounded-xl bg-surface-container-lowest hover:bg-surface-container-low text-on-surface transition-colors shadow-sm flex items-center justify-center cursor-pointer"
-                type="button"
-                aria-label="التنبيهات"
-              >
-                <span className="material-symbols-outlined text-[22px] text-on-surface-variant">
-                  notifications
-                </span>
-                {myCustomers.filter((c) => c.nextFollowupAt).length > 0 && (
-                  <span className="absolute -top-1 -left-1 px-1.5 py-0.5 rounded-full bg-secondary text-on-secondary text-[10px] font-bold">
-                    {myCustomers.filter((c) => c.nextFollowupAt).length}
-                  </span>
-                )}
-              </button>
+          {isBroker && (() => {
+            const privateDue = myCustomers
+              .filter((c) => Boolean(c.nextFollowupAt))
+              .map((c) => ({
+                id: `private-${c.id}`,
+                origin: 'private' as const,
+                name: c.name,
+                nextFollowupAt: c.nextFollowupAt!,
+                subtitle:
+                  c.notes ||
+                  (c.budget
+                    ? `${(c.budget / 1000000).toFixed(1)} مليون ج.م`
+                    : 'متابعة دورية'),
+                href: `/customers?q=${encodeURIComponent(c.name)}`,
+              }));
+            const companyDue = dueCompanyLeads
+              .filter((l) => Boolean(l.nextFollowupAt))
+              .map((l) => ({
+                id: `lead-${l.id}`,
+                origin: 'company_lead' as const,
+                name: l.name,
+                nextFollowupAt: l.nextFollowupAt!,
+                subtitle: l.notes || l.campaignName || 'متابعة ليد شركة مهتم',
+                href: '/customers?origin=company_lead',
+              }));
+            const combinedDue = [...privateDue, ...companyDue].sort(
+              (a, b) =>
+                new Date(a.nextFollowupAt).getTime() -
+                new Date(b.nextFollowupAt).getTime()
+            );
 
-              {/* Notification Dropdown */}
-              {notifDropdownOpen && (
-                <div className="fixed top-16 sm:top-20 inset-x-3 sm:inset-x-auto sm:left-4 sm:w-80 max-w-sm sm:max-w-none bg-surface-container-lowest rounded-2xl shadow-xl border border-surface-container-high p-3 z-50 animate-in fade-in zoom-in-95">
-                  <div className="flex items-center justify-between pb-2 border-b border-surface-container-high mb-2">
-                    <span className="font-bold text-sm text-on-surface">إشعارات المتابعات</span>
-                    <span className="text-xs text-primary font-bold">
-                      {myCustomers.filter((c) => c.nextFollowupAt).length} مستحقة
+            return (
+              <div className="relative">
+                <button
+                  onClick={() => {
+                    setNotifDropdownOpen(!notifDropdownOpen);
+                    setProfileDropdownOpen(false);
+                  }}
+                  className="relative min-w-[44px] min-h-[44px] p-2 rounded-xl bg-surface-container-lowest hover:bg-surface-container-low text-on-surface transition-colors shadow-sm flex items-center justify-center cursor-pointer"
+                  type="button"
+                  aria-label="التنبيهات"
+                >
+                  <span className="material-symbols-outlined text-[22px] text-on-surface-variant">
+                    notifications
+                  </span>
+                  {combinedDue.length > 0 && (
+                    <span className="absolute -top-1 -left-1 px-1.5 py-0.5 rounded-full bg-secondary text-on-secondary text-[10px] font-bold">
+                      {combinedDue.length}
                     </span>
-                  </div>
-                  <div className="space-y-2 max-h-64 overflow-y-auto">
-                    {myCustomers.filter((c) => c.nextFollowupAt).length > 0 ? (
-                      myCustomers
-                        .filter((c) => c.nextFollowupAt)
-                        .map((lead) => {
-                          const f = formatArabicFollowupDate(lead.nextFollowupAt);
+                  )}
+                </button>
+
+                {/* Notification Dropdown */}
+                {notifDropdownOpen && (
+                  <div className="fixed top-16 sm:top-20 inset-x-3 sm:inset-x-auto sm:left-4 sm:w-80 max-w-sm sm:max-w-none bg-surface-container-lowest rounded-2xl shadow-xl border border-surface-container-high p-3 z-50 animate-in fade-in zoom-in-95">
+                    <div className="flex items-center justify-between pb-2 border-b border-surface-container-high mb-2">
+                      <span className="font-bold text-sm text-on-surface">إشعارات المتابعات</span>
+                      <span className="text-xs text-primary font-bold">
+                        {combinedDue.length} مستحقة
+                      </span>
+                    </div>
+                    <div className="space-y-2 max-h-64 overflow-y-auto">
+                      {combinedDue.length > 0 ? (
+                        combinedDue.map((item) => {
+                          const f = formatArabicFollowupDate(item.nextFollowupAt);
                           return (
                             <Link
-                              key={lead.id}
-                              href={`/customers?q=${encodeURIComponent(lead.name)}`}
+                              key={item.id}
+                              href={item.href}
                               onClick={() => setNotifDropdownOpen(false)}
                               className="block p-2 rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors text-right"
                             >
-                              <div className="flex items-center justify-between">
-                                <p className="text-xs font-bold text-on-surface">{lead.name}</p>
-                                <span className="text-[10px] text-primary font-semibold">
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                  <p className="text-xs font-bold text-on-surface truncate">
+                                    {item.name}
+                                  </p>
+                                  {item.origin === 'company_lead' && (
+                                    <LeadOriginBadge origin="company_lead" className="shrink-0" />
+                                  )}
+                                </div>
+                                <span className="text-[10px] text-primary font-semibold shrink-0">
                                   {f.dayName} • {f.formattedTime}
                                 </span>
                               </div>
-                              <p className="text-[11px] text-on-surface-variant truncate">
-                                {lead.notes || (lead.budget ? `${(lead.budget / 1000000).toFixed(1)} مليون ج.م` : 'متابعة دورية')}
+                              <p className="text-[11px] text-on-surface-variant truncate mt-0.5">
+                                {item.subtitle}
                               </p>
                             </Link>
                           );
                         })
-                    ) : (
-                      <p className="text-xs text-on-surface-variant text-center py-4">
-                        لا توجد مواعيد متابعة مستحقة لليوم
-                      </p>
-                    )}
+                      ) : (
+                        <p className="text-xs text-on-surface-variant text-center py-4">
+                          لا توجد مواعيد متابعة مستحقة لليوم
+                        </p>
+                      )}
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
-          )}
+                )}
+              </div>
+            );
+          })()}
 
           {/* User Profile */}
           <div className="relative">

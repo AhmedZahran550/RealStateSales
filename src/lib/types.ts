@@ -392,3 +392,314 @@ export const UNIT_STATUS_CONFIG: Record<UnitStatus, { label: string; badgeClass:
     badgeClass: 'bg-surface-container text-on-surface-variant border-outline',
   },
 };
+
+// ==========================================================
+// ليدز الحملات والتوزيع التلقائي (Campaign Leads)
+// ==========================================================
+
+export type LeadPlatformKey =
+  | 'facebook'
+  | 'instagram'
+  | 'tiktok'
+  | 'google_ads'
+  | 'youtube'
+  | 'whatsapp'
+  | 'snapchat'
+  | 'website'
+  | 'referral'
+  | 'other';
+
+export const LEAD_PLATFORM_ORDER: LeadPlatformKey[] = [
+  'facebook',
+  'instagram',
+  'tiktok',
+  'google_ads',
+  'youtube',
+  'whatsapp',
+  'snapchat',
+  'website',
+  'referral',
+  'other',
+];
+
+export const LEAD_PLATFORMS: Record<LeadPlatformKey, { label: string; icon: string }> = {
+  facebook: { label: 'فيسبوك', icon: 'thumb_up' },
+  instagram: { label: 'إنستغرام', icon: 'photo_camera' },
+  tiktok: { label: 'تيك توك', icon: 'music_note' },
+  google_ads: { label: 'إعلانات جوجل', icon: 'ads_click' },
+  youtube: { label: 'يوتيوب', icon: 'play_circle' },
+  whatsapp: { label: 'واتساب', icon: 'chat' },
+  snapchat: { label: 'سناب شات', icon: 'bolt' },
+  website: { label: 'الموقع الإلكتروني', icon: 'language' },
+  referral: { label: 'إحالة / توصية', icon: 'group_add' },
+  other: { label: 'مصدر آخر', icon: 'campaign' },
+};
+
+export function getLeadPlatformLabel(
+  platform: string,
+  sourceLabel?: string | null
+): string {
+  const custom = sourceLabel?.trim();
+  if (platform === 'other' && custom) return custom;
+  const known = LEAD_PLATFORMS[platform as LeadPlatformKey];
+  if (known) return known.label;
+  return custom || platform;
+}
+
+export type CampaignLeadStatus =
+  | 'not_contacted'
+  | 'contacted'
+  | 'interested'
+  | 'follow_up_later'
+  | 'interested_elsewhere'
+  | 'no_answer'
+  | 'not_interested';
+
+export const LEAD_STATUS_ORDER: CampaignLeadStatus[] = [
+  'not_contacted',
+  'contacted',
+  'interested',
+  'follow_up_later',
+  'interested_elsewhere',
+  'no_answer',
+  'not_interested',
+];
+
+export interface LeadStatusMeta {
+  label: string;
+  badgeClass: string;
+  bg: string;
+  color: string;
+  border: string;
+  requiresFollowup: boolean;
+  requiresNote: boolean;
+  requiresOtherLocation: boolean;
+  description: string;
+}
+
+export const LEAD_STATUS_CONFIG: Record<CampaignLeadStatus, LeadStatusMeta> = {
+  not_contacted: {
+    label: 'لم يتم التواصل',
+    badgeClass: 'badge-neutral',
+    bg: 'bg-surface-container',
+    color: 'text-on-surface-variant',
+    border: 'border-outline-variant',
+    requiresFollowup: false,
+    requiresNote: false,
+    requiresOtherLocation: false,
+    description: 'ليد جديد بانتظار أول محاولة تواصل',
+  },
+  contacted: {
+    label: 'تم التواصل',
+    badgeClass: 'badge-info',
+    bg: 'bg-info-container',
+    color: 'text-on-info-container',
+    border: 'border-info',
+    requiresFollowup: false,
+    requiresNote: false,
+    requiresOtherLocation: false,
+    description: 'تم التحدث مع العميل وجارٍ تقييم الاهتمام',
+  },
+  interested: {
+    label: 'مهتم',
+    badgeClass: 'badge-success',
+    bg: 'bg-success-container',
+    color: 'text-on-success-container',
+    border: 'border-success',
+    requiresFollowup: true,
+    requiresNote: true,
+    requiresOtherLocation: false,
+    description: 'عميل جاد — يلزم تحديد موعد متابعة وملاحظة',
+  },
+  follow_up_later: {
+    label: 'المتابعة بعد فترة',
+    badgeClass: 'badge-warning',
+    bg: 'bg-warning-container',
+    color: 'text-on-warning-container',
+    border: 'border-warning',
+    requiresFollowup: false,
+    requiresNote: false,
+    requiresOtherLocation: false,
+    description: 'طلب العميل معاودة التواصل في وقت لاحق',
+  },
+  interested_elsewhere: {
+    label: 'مهتم في مكان آخر',
+    badgeClass: 'badge-accent-purple',
+    bg: 'bg-accent-purple-container',
+    color: 'text-on-accent-purple-container',
+    border: 'border-accent-purple',
+    requiresFollowup: false,
+    requiresNote: false,
+    requiresOtherLocation: true,
+    description: 'مهتم بمنطقة أو مشروع آخر — يلزم تحديد المكان',
+  },
+  no_answer: {
+    label: 'لا يرد / مغلق',
+    badgeClass: 'badge-accent-indigo',
+    bg: 'bg-accent-indigo-container',
+    color: 'text-on-accent-indigo-container',
+    border: 'border-accent-indigo',
+    requiresFollowup: false,
+    requiresNote: false,
+    requiresOtherLocation: false,
+    description: 'الهاتف مغلق أو لا يوجد رد عند المحاولة',
+  },
+  not_interested: {
+    label: 'غير مهتم',
+    badgeClass: 'badge-error',
+    bg: 'bg-error-container',
+    color: 'text-on-error-container',
+    border: 'border-error',
+    requiresFollowup: false,
+    requiresNote: false,
+    requiresOtherLocation: false,
+    description: 'العميل غير مهتم حالياً بالعرض',
+  },
+};
+
+export type LeadActivityType =
+  | 'created'
+  | 'assigned'
+  | 'reassigned'
+  | 'status_change'
+  | 'call'
+  | 'whatsapp'
+  | 'note'
+  | 'followup_scheduled';
+
+export type LeadStatusCounts = Record<CampaignLeadStatus, number>;
+
+export interface LeadActivity {
+  id: string;
+  leadId: string;
+  companyId: string;
+  actorId?: string;
+  actorName?: string;
+  type: LeadActivityType;
+  oldStatus?: CampaignLeadStatus;
+  newStatus?: CampaignLeadStatus;
+  note: string;
+  createdAt: string;
+}
+
+export interface LeadDistributionEntry {
+  userId: string;
+  fullName: string;
+  count: number;
+}
+
+export interface LeadImportBatch {
+  id: string;
+  companyId: string;
+  uploadedBy?: string;
+  uploadedByName?: string;
+  sourcePlatform: LeadPlatformKey | string;
+  sourceLabel?: string;
+  campaignName?: string;
+  fileName?: string;
+  defaultNotes?: string;
+  totalRows: number;
+  importedCount: number;
+  skippedDuplicatesCount: number;
+  skippedInvalidCount: number;
+  distributionSummary: LeadDistributionEntry[];
+  statusCounts?: LeadStatusCounts;
+  activeLeadsCount?: number;
+  createdAt: string;
+}
+
+export interface CampaignLead {
+  id: string;
+  companyId: string;
+  batchId?: string;
+  assignedTo?: string;
+  assignedToName?: string;
+  name: string;
+  phone: string;
+  phoneNormalized: string;
+  email?: string;
+  sourcePlatform: LeadPlatformKey | string;
+  sourceLabel?: string;
+  campaignName?: string;
+  batchFileName?: string;
+  status: CampaignLeadStatus;
+  crmStage: CustomerStage;
+  nextFollowupAt?: string;
+  otherLocation?: string;
+  notes?: string;
+  extraData: Record<string, string>;
+  lastContactedAt?: string;
+  statusUpdatedAt?: string;
+  activities?: LeadActivity[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LeadColumnMapping {
+  name: string | null;
+  phone: string | null;
+  email: string | null;
+  notes: string | null;
+}
+
+export interface LeadPlatformReportRow {
+  platform: string;
+  platformLabel: string;
+  total: number;
+  contactedRate: number;
+  interestedRate: number;
+  statusCounts: LeadStatusCounts;
+}
+
+export interface LeadBrokerReportRow {
+  userId: string | null;
+  fullName: string;
+  total: number;
+  pending: number;
+  contacted: number;
+  interested: number;
+  followUpLater: number;
+  interestedElsewhere: number;
+  noAnswer: number;
+  notInterested: number;
+  contactedRate: number;
+  interestedRate: number;
+  overdueFollowups: number;
+  lastActivityAt?: string;
+}
+
+export interface LeadBatchReportRow {
+  batchId: string;
+  campaignName?: string;
+  fileName?: string;
+  sourcePlatform: string;
+  platformLabel: string;
+  createdAt: string;
+  total: number;
+  contactedRate: number;
+  interestedRate: number;
+  statusCounts: LeadStatusCounts;
+}
+
+export interface LeadDailyTrendPoint {
+  date: string;
+  count: number;
+  interested: number;
+}
+
+export interface LeadReportData {
+  totalLeads: number;
+  unassignedCount: number;
+  contactedCount: number;
+  interestedCount: number;
+  overdueFollowupsCount: number;
+  dueTodayFollowupsCount: number;
+  contactedRate: number;
+  interestedRate: number;
+  statusCounts: LeadStatusCounts;
+  byPlatform: LeadPlatformReportRow[];
+  byBroker: LeadBrokerReportRow[];
+  byBatch: LeadBatchReportRow[];
+  dailyTrend: LeadDailyTrendPoint[];
+  generatedAt: string;
+}

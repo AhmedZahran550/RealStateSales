@@ -3,40 +3,37 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useApp } from '@/context/AppContext';
-import { Unit, Customer, CustomerStage, ActivityType } from '@/lib/types';
+import {
+  CampaignLead,
+  LeadReportData,
+} from '@/lib/types';
+import { leadService } from '@/services/leadService';
 import { useRouter } from 'next/navigation';
-import { formatArabicFollowupDate } from '@/lib/date-utils';
-import { createUnitWhatsAppUrl } from '@/lib/shareUtils';
 import { zoneDisplayName } from '@/lib/zone-utils';
 import { firstImageUrl } from '@/lib/public-utils';
 
 import BrokerAgendaTab from '@/components/dashboard/BrokerAgendaTab';
 import BrokerPipelineTab from '@/components/dashboard/BrokerPipelineTab';
 import BrokerQuickShareTab from '@/components/dashboard/BrokerQuickShareTab';
+import { LeadStatusSheet } from '@/components/leads/LeadStatusSheet';
 import {
   Building2,
   Users,
   CheckCircle2,
   Handshake,
   Store,
-  MapPin,
   Calendar,
-  DollarSign,
-  Layers,
-  ExternalLink,
   MessageCircle,
   Plus,
   Compass,
   ArrowLeft,
-  ArrowUpRight,
   TrendingUp,
   Clock,
-  Sparkles,
-  Phone,
-  CheckCircle,
   UserPlus,
   Share2,
   Map,
+  Megaphone,
+  Upload,
 } from 'lucide-react';
 
 export default function DashboardPage() {
@@ -69,6 +66,49 @@ export default function DashboardPage() {
   };
   const [completedFollowups, setCompletedFollowups] = useState<Record<string, boolean>>({});
   const [brokerTab, setBrokerTab] = useState<'agenda' | 'pipeline' | 'share'>('agenda');
+  const [adminLeadReport, setAdminLeadReport] = useState<LeadReportData | null>(null);
+  const [pendingLeadsCount, setPendingLeadsCount] = useState(0);
+  const [brokerCompanyLeads, setBrokerCompanyLeads] = useState<CampaignLead[]>([]);
+  const [editingLeadSheet, setEditingLeadSheet] = useState<CampaignLead | null>(null);
+
+  const roleIsAdmin =
+    currentUser?.role === 'company_admin' || currentUser?.role === 'admin';
+  const roleIsBroker = currentUser?.role === 'user';
+
+  // جلب بيانات الليدز بشكل آمن وصامت حتى لا تنهار الصفحة قبل تطبيق الترحيل
+  useEffect(() => {
+    if (!currentUser) return;
+    let cancelled = false;
+
+    if (roleIsAdmin) {
+      (async () => {
+        try {
+          const res = await leadService.fetchReport();
+          if (!cancelled && res.success && res.data) {
+            setAdminLeadReport(res.data);
+          }
+        } catch {
+          // فشل صامت إذا لم يتم تطبيق الترحيل بعد
+        }
+      })();
+    } else if (roleIsBroker) {
+      (async () => {
+        try {
+          const res = await leadService.fetchLeads({ status: 'interested', limit: 100 });
+          if (!cancelled && res.success && res.data) {
+            setPendingLeadsCount(res.data.statusCounts?.not_contacted ?? 0);
+            setBrokerCompanyLeads(res.data.leads || []);
+          }
+        } catch {
+          // فشل صامت إذا لم يتم تطبيق الترحيل بعد
+        }
+      })();
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUser?.id, roleIsAdmin, roleIsBroker]);
 
   if (!currentUser) return null;
 
@@ -136,6 +176,13 @@ export default function DashboardPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <Link
+                href="/leads?tab=import"
+                className="btn-tonal px-3.5 py-2 text-xs font-bold inline-flex items-center gap-1.5 min-h-[40px]"
+              >
+                <Upload className="w-4 h-4 text-primary" />
+                <span>رفع وتوزيع ليدز</span>
+              </Link>
               <Link
                 href="/admin/company"
                 className="btn-primary px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5 min-h-[40px]"
@@ -228,6 +275,65 @@ export default function DashboardPage() {
             <ArrowLeft className="w-3.5 h-3.5 text-primary" />
           </Link>
         </div>
+
+        {/* 2b. Compact Campaign Leads Summary Card */}
+        {adminLeadReport && (
+          <div className="card card-bordered p-4 sm:p-5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex items-start sm:items-center gap-3 min-w-0">
+              <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                <Megaphone className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-sm font-black text-on-surface">
+                  ملخص ليدز الحملات والتوزيع
+                </h2>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 text-xs text-on-surface-variant">
+                  <span>
+                    الإجمالي: <strong className="text-on-surface tabular-nums">{adminLeadReport.totalLeads}</strong>
+                  </span>
+                  <span>
+                    بانتظار التواصل:{' '}
+                    <strong className="text-on-surface tabular-nums">
+                      {adminLeadReport.statusCounts.not_contacted}
+                    </strong>
+                  </span>
+                  <span>
+                    نسبة التواصل:{' '}
+                    <strong className="text-info tabular-nums">{adminLeadReport.contactedRate}%</strong>
+                  </span>
+                  <span>
+                    المهتمين:{' '}
+                    <strong className="text-success tabular-nums">
+                      {adminLeadReport.interestedCount} ({adminLeadReport.interestedRate}%)
+                    </strong>
+                  </span>
+                  {adminLeadReport.overdueFollowupsCount > 0 && (
+                    <span className="text-error font-bold tabular-nums">
+                      متابعات متأخرة: {adminLeadReport.overdueFollowupsCount}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <Link
+                href="/leads?tab=import"
+                className="btn-primary px-4 py-2 text-xs font-bold min-h-[40px]"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>رفع وتوزيع ليدز</span>
+              </Link>
+              <Link
+                href="/leads?tab=reports"
+                className="btn-tonal px-3.5 py-2 text-xs font-bold min-h-[40px]"
+              >
+                <span>التقارير التفصيلية</span>
+                <ArrowLeft className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </div>
+        )}
 
         {/* 3. Brokers Directory Section */}
         <div className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-5 sm:p-6 shadow-xs">
@@ -493,6 +599,11 @@ export default function DashboardPage() {
 
   // Recent units from the user's inventory
   const recentUnits = myUnits.slice(0, 3);
+  const dueCompanyLeadsCount = brokerCompanyLeads.filter(
+    (l) => l.status === 'interested' && Boolean(l.nextFollowupAt)
+  ).length;
+  const totalBrokerFollowupsCount =
+    myCustomers.filter((c) => c.nextFollowupAt).length + dueCompanyLeadsCount;
 
   return (
     <div className="flex flex-col w-full space-y-space-md animate-in fade-in duration-300 pb-12">
@@ -565,6 +676,40 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {/* 1b. Pending Company Leads Banner */}
+      {pendingLeadsCount > 0 && (
+        <div className="rounded-2xl bg-info-container border border-info/40 text-on-info-container p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-info text-on-info flex items-center justify-center shrink-0">
+              <Megaphone className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-black">
+                لديك {pendingLeadsCount} ليد شركة جديد بانتظار أول تواصل
+              </p>
+              <p className="text-xs opacity-90">
+                تواصل معهم وحدّث حالتهم الآن — المهتمون يظهرون تلقائياً في صفحة العملاء.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            <Link
+              href="/leads"
+              className="btn-primary px-4 py-2 text-xs font-bold min-h-[40px]"
+            >
+              <span>بدء التواصل الآن</span>
+              <ArrowLeft className="w-3.5 h-3.5" />
+            </Link>
+            <Link
+              href="/customers?origin=company_lead"
+              className="px-3.5 py-2 rounded-xl bg-surface-container-lowest text-on-surface text-xs font-bold border border-info/30 hover:bg-surface-container-low transition min-h-[40px] inline-flex items-center"
+            >
+              المهتمون فقط
+            </Link>
+          </div>
+        </div>
+      )}
+
       {/* 2. Compact Broker Operational Ribbon */}
       <div className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-3.5 sm:p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex items-center gap-3 sm:gap-6 overflow-x-auto pb-1 md:pb-0 text-xs">
@@ -575,7 +720,7 @@ export default function DashboardPage() {
           >
             <span
               className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold ${
-                myCustomers.filter((c) => c.nextFollowupAt).length > 0
+                totalBrokerFollowupsCount > 0
                   ? 'bg-error-container text-on-error-container'
                   : 'bg-success-container text-success'
               }`}
@@ -585,7 +730,7 @@ export default function DashboardPage() {
             <div>
               <span className="text-[11px] text-on-surface-variant block font-medium">متابعات اليوم</span>
               <span className="font-black text-on-surface text-sm tabular-nums group-hover:text-primary transition">
-                {myCustomers.filter((c) => c.nextFollowupAt).length} عميل
+                {totalBrokerFollowupsCount} متابعة
               </span>
             </div>
           </button>
@@ -670,7 +815,7 @@ export default function DashboardPage() {
                   : 'bg-surface-container-high text-primary'
               }`}
             >
-              {myCustomers.filter((c) => c.nextFollowupAt).length}
+              {totalBrokerFollowupsCount}
             </span>
           </button>
 
@@ -727,6 +872,8 @@ export default function DashboardPage() {
             onMarkDone={markFollowupDone}
             onSelectCustomer={(c) => router.push(`/customers/${c.id}`)}
             onNewCustomer={() => router.push('/customers/new')}
+            companyLeads={brokerCompanyLeads}
+            onSelectCompanyLead={(lead) => setEditingLeadSheet(lead)}
           />
         )}
 
@@ -741,6 +888,26 @@ export default function DashboardPage() {
           />
         )}
       </div>
+
+      {/* تحديث حالة ليد الشركة من لوحة الوسيط */}
+      <LeadStatusSheet
+        lead={editingLeadSheet}
+        isOpen={Boolean(editingLeadSheet)}
+        onClose={() => setEditingLeadSheet(null)}
+        onUpdated={(updated) => {
+          if (updated.status !== 'interested') {
+            setBrokerCompanyLeads((prev) => prev.filter((l) => l.id !== updated.id));
+            setEditingLeadSheet(null);
+            showToast(`تم تحديث حالة "${updated.name}" ونقله إلى صفحة ليدز الشركة`);
+          } else {
+            setBrokerCompanyLeads((prev) =>
+              prev.map((l) => (l.id === updated.id ? updated : l))
+            );
+            setEditingLeadSheet(updated);
+            showToast(`تم تحديث بيانات "${updated.name}" بنجاح`);
+          }
+        }}
+      />
     </div>
   );
 }

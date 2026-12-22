@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useApp } from '@/context/AppContext';
 import {
@@ -8,17 +8,21 @@ import {
   STAGE_CONFIG,
   CustomerStage,
   UnitKind,
+  LeadReportData,
 } from '@/lib/types';
+import { leadService } from '@/services/leadService';
 import { zoneDisplayName } from '@/lib/zone-utils';
 import { exportUnitsToExcel } from '@/lib/excel';
 import {
   Building2,
   Download,
   ArrowRight,
+  ArrowLeft,
   Layers,
   UserCheck,
   Compass,
   TrendingUp,
+  Megaphone,
 } from 'lucide-react';
 
 export default function ReportsPage() {
@@ -155,9 +159,38 @@ export default function ReportsPage() {
     };
   }, [myCustomers]);
 
+  const isAdmin = isCompanyAdmin || isSuperAdmin;
+  const activeUserId = currentUser?.id ?? '';
+  const [leadReportState, setLeadReportState] = useState<{
+    userId: string;
+    data: LeadReportData;
+  } | null>(null);
+  const leadReport =
+    currentUser && isAdmin && leadReportState?.userId === activeUserId
+      ? leadReportState.data
+      : null;
+
+  // جلب ملخص تقارير الليدز للمديرين بشكل آمن (فشل صامت قبل تطبيق الترحيل)
+  useEffect(() => {
+    if (!activeUserId || !isAdmin) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await leadService.fetchReport();
+        if (!cancelled && res.success && res.data) {
+          setLeadReportState({ userId: activeUserId, data: res.data });
+        }
+      } catch {
+        // فشل صامت إذا لم يتم تطبيق الترحيل بعد
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeUserId, isAdmin]);
+
   if (!currentUser) return null;
 
-  const isAdmin = isCompanyAdmin || isSuperAdmin;
   const companyBrokers = companyUsers.filter((u) => u.role === 'user');
 
   return (
@@ -491,6 +524,96 @@ export default function ReportsPage() {
       </div>
 
       {/* 4. Secondary Breakdown: Zones and Types for Admin */}
+      {isAdmin && leadReport && (
+        <div className="card card-bordered p-5 sm:p-6 shadow-xs space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-surface-container-high">
+            <div className="min-w-0">
+              <h3 className="font-bold text-sm sm:text-base text-on-surface flex items-center gap-2">
+                <Megaphone className="w-4 h-4 text-primary shrink-0" />
+                <span>ملخص ليدز الحملات والتوزيع</span>
+              </h3>
+              <p className="text-xs text-on-surface-variant mt-0.5">
+                أداء حملات الإعلانات ومعدلات التواصل والاهتمام على مستوى الشركة
+              </p>
+            </div>
+            <Link
+              href="/leads?tab=reports"
+              className="btn-primary px-4 py-2 text-xs font-bold inline-flex items-center justify-center gap-1.5 min-h-[40px] shrink-0 self-start sm:self-auto"
+            >
+              <span>عرض تقارير الليدز التفصيلية</span>
+              <ArrowLeft className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="panel-section p-3.5">
+              <span className="text-xs font-bold text-on-surface-variant block">إجمالي الليدز</span>
+              <span className="text-2xl font-black text-on-surface tabular-nums mt-1 block">
+                {leadReport.totalLeads}
+              </span>
+              <span className="text-[11px] text-on-surface-variant">
+                {leadReport.unassignedCount > 0
+                  ? `${leadReport.unassignedCount} غير مسند`
+                  : 'جميع الليدز موزعة'}
+              </span>
+            </div>
+
+            <div className="panel-section p-3.5">
+              <span className="text-xs font-bold text-on-surface-variant block">نسبة التواصل</span>
+              <span className="text-2xl font-black text-info tabular-nums mt-1 block">
+                {leadReport.contactedRate}%
+              </span>
+              <span className="text-[11px] text-on-surface-variant">
+                {leadReport.contactedCount} تم التواصل معهم
+              </span>
+            </div>
+
+            <div className="panel-section p-3.5">
+              <span className="text-xs font-bold text-on-surface-variant block">نسبة المهتمين</span>
+              <span className="text-2xl font-black text-success tabular-nums mt-1 block">
+                {leadReport.interestedRate}%
+              </span>
+              <span className="text-[11px] text-on-surface-variant">
+                {leadReport.interestedCount} عميل مهتم
+              </span>
+            </div>
+
+            <div className="panel-section p-3.5">
+              <span className="text-xs font-bold text-on-surface-variant block">متابعات متأخرة</span>
+              <span className="text-2xl font-black text-error tabular-nums mt-1 block">
+                {leadReport.overdueFollowupsCount}
+              </span>
+              <span className="text-[11px] text-on-surface-variant">
+                مستحقة اليوم: {leadReport.dueTodayFollowupsCount}
+              </span>
+            </div>
+          </div>
+
+          {leadReport.byPlatform.length > 0 && (
+            <div className="pt-2 space-y-2.5">
+              <h4 className="text-xs font-bold text-on-surface-variant">أبرز المنصات والمصادر</h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                {leadReport.byPlatform.slice(0, 4).map((plat) => (
+                  <div
+                    key={`${plat.platform}:${plat.platformLabel}`}
+                    className="p-3 rounded-xl bg-surface-container-low border border-outline-variant/60 text-xs flex flex-col gap-1.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-on-surface truncate">{plat.platformLabel}</span>
+                      <span className="badge badge-neutral shrink-0">{plat.total} ليد</span>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-on-surface-variant">
+                      <span>تواصل: {plat.contactedRate}%</span>
+                      <span className="font-bold text-success">اهتمام: {plat.interestedRate}%</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {isAdmin && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-space-md">
           {/* Units by Zone */}

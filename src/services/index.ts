@@ -6,3 +6,4 @@ export * from './unitService';
 export * from './customerService';
 export * from './buildingService';
 export * from './zoneService';
+export * from './leadService';
