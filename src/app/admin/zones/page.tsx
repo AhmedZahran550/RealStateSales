@@ -320,6 +320,7 @@ export default function AdminZonesPage() {
             <Building2 className="w-4 h-4" />
             <span>عرض الوحدات</span>
           </Link>
+          {/* Temporarily hidden: /map
           <Link
             href="/map"
             className="btn-primary text-xs flex-1 sm:flex-none flex items-center justify-center gap-1.5 min-h-[44px] px-4"
@@ -327,6 +328,7 @@ export default function AdminZonesPage() {
             <MapPin className="w-4 h-4" />
             <span>الخريطة التفاعلية</span>
           </Link>
+          */}
         </div>
       </div>
 

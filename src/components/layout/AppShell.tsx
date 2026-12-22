@@ -210,12 +210,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         icon: 'public',
         active: pathname.startsWith('/admin/public-page'),
       },
-      {
-        href: '/map',
-        label: 'الخريطة التفاعلية',
-        icon: 'map',
-        active: pathname === '/map',
-      },
+      // Temporarily hidden: /map
+      // {
+      //   href: '/map',
+      //   label: 'الخريطة التفاعلية',
+      //   icon: 'map',
+      //   active: pathname === '/map',
+      // },
       {
         href: '/admin/zones',
         label: 'المناطق والمناطق الفرعية',
@@ -284,12 +285,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         icon: 'how_to_reg',
         active: pathname.startsWith('/public-reservations'),
       },
-      {
-        href: '/map',
-        label: 'الخريطة التفاعلية',
-        icon: 'map',
-        active: pathname === '/map',
-      },
+      // Temporarily hidden: /map
+      // {
+      //   href: '/map',
+      //   label: 'الخريطة التفاعلية',
+      //   icon: 'map',
+      //   active: pathname === '/map',
+      // },
     ];
   }
 
@@ -379,12 +381,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         active: pathname.startsWith('/leads'),
         badge: pendingLeadsCount > 0 ? `${pendingLeadsCount}` : undefined,
       },
-      {
-        href: '/map',
-        label: 'الخريطة',
-        icon: 'map',
-        active: pathname === '/map',
-      },
+      // Temporarily hidden: /map
+      // {
+      //   href: '/map',
+      //   label: 'الخريطة',
+      //   icon: 'map',
+      //   active: pathname === '/map',
+      // },
     ];
   }
 

@@ -138,6 +138,7 @@ export default function BuildingDetailPage({
                   {building.landArea} م² أرض
                 </span>
               )}
+              {/* Temporarily hidden: /map
               {building.mapX !== undefined && building.mapY !== undefined && (
                 <Link
                   href={`/map?zoneId=${building.zoneId}`}
@@ -147,6 +148,7 @@ export default function BuildingDetailPage({
                   <span>📍 خريطة: {building.mapX}% / {building.mapY}%</span>
                 </Link>
               )}
+              */}
             </div>
             <p className="text-xs sm:text-sm text-on-surface-variant">
               إجمالي {buildingUnits.length} وحدة مسجلة بالعمارة ({availableCount} متاح، {reservedCount} حجز، {soldCount} مباع)

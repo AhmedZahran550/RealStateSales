@@ -211,6 +211,7 @@ export default function AdminBuildingsPage() {
           >
             <Building2 className="w-4 h-4" />
           </Link>
+          {/* Temporarily hidden: /map
           <Link
             href={`/map?zoneId=${b.zoneId}`}
             className="p-2 rounded-xl text-on-surface-variant hover:bg-surface-container-high transition"
@@ -219,6 +220,7 @@ export default function AdminBuildingsPage() {
           >
             <MapIcon className="w-4 h-4" />
           </Link>
+          */}
           <Link
             href={`/admin/buildings/${b.id}/edit`}
             className="p-2 rounded-xl text-on-surface-variant hover:bg-surface-container-high transition"

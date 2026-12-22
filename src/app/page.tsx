@@ -657,6 +657,7 @@ export default function DashboardPage() {
               <span>مطابقة سريعة</span>
             </Link>
 
+            {/* Temporarily hidden: /map
             <Link
               href="/map"
               className="btn-tonal px-3.5 py-2.5 text-xs font-bold inline-flex items-center gap-1.5 min-h-[40px]"
@@ -664,6 +665,7 @@ export default function DashboardPage() {
               <Map className="w-4 h-4 text-primary" />
               <span>الخريطة</span>
             </Link>
+            */}
 
             <Link
               href="/units"
