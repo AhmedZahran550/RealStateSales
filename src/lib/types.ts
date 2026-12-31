@@ -98,17 +98,10 @@ export function generatePaymentTermsText(
 ): string {
   if (paymentType === 'cash') return 'كاش';
   if (paymentType === 'cash_with_facilities') {
-    if (
-      !Number.isFinite(totalPrice) ||
-      totalPrice <= 0 ||
-      !Number.isFinite(installmentMonths) ||
-      installmentMonths <= 0
-    ) {
-      return '';
+    if (!Number.isFinite(installmentMonths) || installmentMonths <= 0) {
+      return 'كاش أو تسهيلات';
     }
-    const monthly = Math.ceil(totalPrice / installmentMonths);
-    if (monthly <= 0) return '';
-    return `كاش مع تسهيلات على ${formatInstallmentDuration(installmentMonths)} — القسط الشهري ${monthly.toLocaleString('ar-EG')} ج.م`;
+    return `كاش أو تسهيلات على ${installmentMonths.toLocaleString('ar-EG')} شهور`;
   }
   // installment
   if (
