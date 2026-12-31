@@ -119,6 +119,27 @@ export default function PublicUnitShowcaseClient({
   // عدد الغرف/الحمامات يظهر فقط لو مسجل فعلاً (null = مش مسجل، مش صفر)
   const roomsText = roomsLabel(unit.rooms);
   const bathsText = bathroomsLabel(unit.bathrooms);
+  const isInstallmentPlan =
+    unit.paymentType === 'installment' ||
+    (!unit.paymentType &&
+      Boolean(
+        unit.paymentTerms?.includes('الباقي على') || unit.paymentTerms?.includes('قسط')
+      ));
+  const isCashWithFacilitiesPlan =
+    unit.paymentType === 'cash_with_facilities' ||
+    (!unit.paymentType && Boolean(unit.paymentTerms?.includes('تسهيلات')));
+  const hasValidPaymentPlan =
+    (!isInstallmentPlan && !isCashWithFacilitiesPlan) ||
+    (unit.price > 0 &&
+      (unit.installmentMonths ?? 0) > 0 &&
+      (!isInstallmentPlan ||
+        ((unit.downPayment ?? 0) > 0 &&
+          (unit.downPayment ?? 0) < unit.price &&
+          Math.round(((unit.downPayment ?? 0) / unit.price) * 100) > 0)));
+  const hasZeroPaymentPlaceholder =
+    /على\s*[٠0]\s*شهر|القسط الشهري\s*[٠0]\s*ج\.?م/u.test(unit.paymentTerms || '');
+  const paymentTerms =
+    hasValidPaymentPlan && !hasZeroPaymentPlaceholder ? unit.paymentTerms : undefined;
 
   return (
     <div className="min-h-screen bg-surface flex flex-col pb-24 sm:pb-16 selection:bg-primary-container selection:text-on-primary-container">
@@ -423,14 +444,14 @@ export default function PublicUnitShowcaseClient({
             )}
 
             {/* نظام السداد */}
-            {unit.paymentTerms && (
+            {paymentTerms && (
               <div className="p-3.5 rounded-2xl bg-surface-container-lowest border border-outline-variant flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-surface-container-high text-on-surface-variant flex items-center justify-center shrink-0">
                   <CreditCard className="w-4 h-4" />
                 </div>
                 <div>
                   <span className="text-[10px] font-bold text-on-surface-variant block">طريقة السداد</span>
-                  <span className="text-xs sm:text-sm font-black text-on-surface">{unit.paymentTerms}</span>
+                  <span className="text-xs sm:text-sm font-black text-on-surface">{paymentTerms}</span>
                 </div>
               </div>
             )}
