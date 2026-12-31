@@ -119,27 +119,42 @@ export default function PublicUnitShowcaseClient({
   // عدد الغرف/الحمامات يظهر فقط لو مسجل فعلاً (null = مش مسجل، مش صفر)
   const roomsText = roomsLabel(unit.rooms);
   const bathsText = bathroomsLabel(unit.bathrooms);
-  const isInstallmentPlan =
-    unit.paymentType === 'installment' ||
-    (!unit.paymentType &&
-      Boolean(
-        unit.paymentTerms?.includes('الباقي على') || unit.paymentTerms?.includes('قسط')
-      ));
-  const isCashWithFacilitiesPlan =
-    unit.paymentType === 'cash_with_facilities' ||
-    (!unit.paymentType && Boolean(unit.paymentTerms?.includes('تسهيلات')));
-  const hasValidPaymentPlan =
-    (!isInstallmentPlan && !isCashWithFacilitiesPlan) ||
+  const paymentTermsText = unit.paymentTerms || '';
+  const isStructuredInstallmentPlan = unit.paymentType === 'installment';
+  const isStructuredFacilitiesPlan = unit.paymentType === 'cash_with_facilities';
+  const hasValidStructuredPaymentPlan =
+    (!isStructuredInstallmentPlan && !isStructuredFacilitiesPlan) ||
     (unit.price > 0 &&
       (unit.installmentMonths ?? 0) > 0 &&
-      (!isInstallmentPlan ||
+      (!isStructuredInstallmentPlan ||
         ((unit.downPayment ?? 0) > 0 &&
           (unit.downPayment ?? 0) < unit.price &&
           Math.round(((unit.downPayment ?? 0) / unit.price) * 100) > 0)));
+  const isLegacyFacilitiesPlan = !unit.paymentType && /تسهيلات/u.test(paymentTermsText);
+  const isLegacyInstallmentPlan =
+    !unit.paymentType &&
+    (/(?:تقسيط|الباقي|مقدم)/u.test(paymentTermsText) ||
+      (!isLegacyFacilitiesPlan && /قسط/u.test(paymentTermsText)));
+  const hasLegacyDuration =
+    /(?:[1-9١-٩][0-9٠-٩]*\s*(?:شهر|شهور|أشهر|شهرا|شهراً|شهرًا|سنة|سنين|سنوات|عام|أعوام)|سنة|عام|سنتين|سنتان|شهرين|شهران|عامين)/u.test(
+      paymentTermsText
+    );
+  const hasLegacyDownPayment =
+    /مقدم\s*[1-9١-٩][0-9٠-٩٬,.]*\s*(?:%|ج\.?م|جنيه)?/u.test(paymentTermsText);
+  const hasInvalidLegacyPaymentPlan =
+    !unit.paymentType &&
+    (isLegacyInstallmentPlan || isLegacyFacilitiesPlan) &&
+    (!(unit.price > 0) ||
+      !hasLegacyDuration ||
+      (isLegacyInstallmentPlan && !hasLegacyDownPayment));
   const hasZeroPaymentPlaceholder =
-    /على\s*[٠0]\s*شهر|القسط الشهري\s*[٠0]\s*ج\.?م/u.test(unit.paymentTerms || '');
+    /على\s*[٠0]\s*شهر|القسط الشهري\s*[٠0]\s*ج\.?م/u.test(paymentTermsText);
   const paymentTerms =
-    hasValidPaymentPlan && !hasZeroPaymentPlaceholder ? unit.paymentTerms : undefined;
+    hasValidStructuredPaymentPlan &&
+    !hasInvalidLegacyPaymentPlan &&
+    !hasZeroPaymentPlaceholder
+      ? unit.paymentTerms
+      : undefined;
 
   return (
     <div className="min-h-screen bg-surface flex flex-col pb-24 sm:pb-16 selection:bg-primary-container selection:text-on-primary-container">

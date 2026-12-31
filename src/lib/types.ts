@@ -89,13 +89,34 @@ export function generatePaymentTermsText(
 ): string {
   if (paymentType === 'cash') return 'كاش';
   if (paymentType === 'cash_with_facilities') {
-    const monthly = installmentMonths > 0 ? Math.ceil(totalPrice / installmentMonths) : 0;
+    if (
+      !Number.isFinite(totalPrice) ||
+      totalPrice <= 0 ||
+      !Number.isFinite(installmentMonths) ||
+      installmentMonths <= 0
+    ) {
+      return '';
+    }
+    const monthly = Math.ceil(totalPrice / installmentMonths);
+    if (monthly <= 0) return '';
     return `كاش مع تسهيلات على ${installmentMonths} شهر — القسط الشهري ${monthly.toLocaleString('ar-EG')} ج.م`;
   }
   // installment
-  const pct = totalPrice > 0 ? Math.round((downPayment / totalPrice) * 100) : 0;
+  if (
+    !Number.isFinite(totalPrice) ||
+    totalPrice <= 0 ||
+    !Number.isFinite(downPayment) ||
+    downPayment <= 0 ||
+    downPayment >= totalPrice ||
+    !Number.isFinite(installmentMonths) ||
+    installmentMonths <= 0
+  ) {
+    return '';
+  }
+  const pct = Math.round((downPayment / totalPrice) * 100);
   const remaining = totalPrice - downPayment;
-  const monthly = installmentMonths > 0 ? Math.ceil(remaining / installmentMonths) : 0;
+  const monthly = Math.ceil(remaining / installmentMonths);
+  if (pct <= 0 || monthly <= 0) return '';
   return `مقدم ${pct}% (${downPayment.toLocaleString('ar-EG')} ج.م) والباقي على ${installmentMonths} شهر — القسط الشهري ${monthly.toLocaleString('ar-EG')} ج.م`;
 }
 
