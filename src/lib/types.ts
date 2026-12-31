@@ -80,6 +80,15 @@ export const PAYMENT_TYPE_LABELS: Record<PaymentType, string> = {
   cash_with_facilities: 'كاش مع تسهيلات',
 };
 
+/** عرض مدة التقسيط بالسنين والشهور مع بعض: 42 => "3.5 سنة (42 شهر)" */
+export function formatInstallmentDuration(months: number): string {
+  if (!Number.isFinite(months) || months <= 0) return '';
+  if (months < 12) return `${months} شهر`;
+  const years = Math.round((months / 12) * 10) / 10;
+  const yearsLabel = Number.isInteger(years) ? `${years}` : years.toFixed(1);
+  return `${yearsLabel} سنة (${months} شهر)`;
+}
+
 /** توليد نص تلقائي لنظام السداد من البيانات المهيكلة */
 export function generatePaymentTermsText(
   paymentType: PaymentType,
@@ -99,7 +108,7 @@ export function generatePaymentTermsText(
     }
     const monthly = Math.ceil(totalPrice / installmentMonths);
     if (monthly <= 0) return '';
-    return `كاش مع تسهيلات على ${installmentMonths} شهر — القسط الشهري ${monthly.toLocaleString('ar-EG')} ج.م`;
+    return `كاش مع تسهيلات على ${formatInstallmentDuration(installmentMonths)} — القسط الشهري ${monthly.toLocaleString('ar-EG')} ج.م`;
   }
   // installment
   if (
@@ -117,7 +126,7 @@ export function generatePaymentTermsText(
   const remaining = totalPrice - downPayment;
   const monthly = Math.ceil(remaining / installmentMonths);
   if (pct <= 0 || monthly <= 0) return '';
-  return `مقدم ${pct}% (${downPayment.toLocaleString('ar-EG')} ج.م) والباقي على ${installmentMonths} شهر — القسط الشهري ${monthly.toLocaleString('ar-EG')} ج.م`;
+  return `مقدم ${pct}% (${downPayment.toLocaleString('ar-EG')} ج.م) والباقي على ${formatInstallmentDuration(installmentMonths)} — القسط الشهري ${monthly.toLocaleString('ar-EG')} ج.م`;
 }
 
 export interface Zone {
