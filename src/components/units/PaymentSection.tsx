@@ -14,7 +14,7 @@ export interface PaymentSectionProps {
   onInstallmentMonthsChange: (months: number) => void;
 }
 
-const PERIOD_OPTIONS = [3, 6, 12, 18, 24, 36, 48, 60];
+const PERIOD_OPTIONS = [3, 6, 12, 18, 24, 36, 42, 48, 60];
 
 export default function PaymentSection({
   totalPrice,
